@@ -1,5 +1,5 @@
 // ===== SERVICE WORKER - Perfumes Granja PWA =====
-const CACHE_NAME = 'perfumes-granja-v2';
+const CACHE_NAME = 'perfumes-granja-v4';
 const API_BASE = 'https://administracion-lociones-back.vercel.app/api';
 
 // Archivos del app shell que se cachean al instalar
@@ -43,8 +43,16 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // 1) Peticiones a la API → Network First (con fallback a cache si hay)
+  // 1) Peticiones a la API
   if (event.request.url.startsWith(API_BASE)) {
+    // Autenticación, usuarios y escrituras (POST/PUT/DELETE) siempre van directo a red
+    if (event.request.method !== 'GET' ||
+        url.pathname.includes('/auth') ||
+        url.pathname.includes('/usuarios')) {
+      event.respondWith(fetch(event.request));
+      return;
+    }
+    // GET de datos -> Network First (con fallback a cache si no hay internet)
     event.respondWith(networkFirst(event.request));
     return;
   }
@@ -57,7 +65,17 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 3) App shell (HTML, CSS, imágenes locales) → Cache First
+  // 3) Páginas HTML y estilos locales → Network First (para ver cambios al instante y funcionar offline)
+  if (event.request.method === 'GET' &&
+      (event.request.mode === 'navigate' ||
+       url.pathname === '/' ||
+       url.pathname.endsWith('.html') ||
+       url.pathname.endsWith('.css'))) {
+    event.respondWith(networkFirst(event.request));
+    return;
+  }
+
+  // 4) Resto del app shell (imágenes, manifest) → Cache First
   if (event.request.method === 'GET') {
     event.respondWith(cacheFirst(event.request));
   }
@@ -85,11 +103,11 @@ async function cacheFirst(request) {
   }
 }
 
-// Network First: intenta red, si falla usa cache
+// Network First: intenta red, si falla usa cache (solo GET)
 async function networkFirst(request) {
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    if (response.ok && request.method === 'GET') {
       const cache = await caches.open(CACHE_NAME);
       cache.put(request, response.clone());
     }

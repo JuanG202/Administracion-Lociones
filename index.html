@@ -22,20 +22,58 @@
 </head>
 <body>
 
+<!-- PANTALLA DE LOGIN -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="/assests/icon-192.png" alt="Perfumes Granja">
+      <h1>Perfumes Granja</h1>
+      <p>Inicia sesión para continuar</p>
+    </div>
+    <form class="login-form" onsubmit="iniciarSesion(event)">
+      <div id="loginError" class="login-error"></div>
+      <div class="field">
+        <label for="login_usuario">Usuario</label>
+        <input type="text" id="login_usuario" placeholder="Tu nombre de usuario" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="login_password">Contraseña</label>
+        <div class="password-wrap">
+          <input type="password" id="login_password" placeholder="Tu contraseña" autocomplete="current-password" required>
+          <button type="button" class="pass-toggle" onclick="togglePass('login_password', this)" aria-label="Mostrar contraseña">👁️</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%;margin-top:4px;">🔐 Iniciar Sesión</button>
+    </form>
+  </div>
+</div>
+
+<!-- APLICACIÓN PRINCIPAL -->
+<div id="appContainer" class="app-hidden">
+
 <div class="header">
   <div>
     <div class="logo"> Perfumes Granja</div>
     <div class="subtitle">Sistema de Ventas</div>
   </div>
+  <div class="header-user">
+    <div class="user-pill">
+      <span id="headerUserName">Usuario</span>
+      <span id="headerUserRole" class="user-role">Usuario</span>
+    </div>
+    <button type="button" class="btn-logout" onclick="cerrarSesion()">🚪 Salir</button>
+  </div>
 </div>
 
 <div class="tabs">
-  <div class="tab active" onclick="showPage('dashboard')">📊 Dashboard</div>
-  <div class="tab" onclick="showPage('ventas')">➕ Registrar</div>
-  <div class="tab" onclick="showPage('historial')">📋 Historial</div>
-  <div class="tab" onclick="showPage('cartera')">💰 Cartera</div>
-  <div class="tab" onclick="showPage('lotes')">📦 Lotes</div>
-  <div class="tab" onclick="showPage('premium')">💎 Lociones 1.1</div>
+  <div class="tab active" data-page="dashboard" onclick="showPage('dashboard')">📊 Dashboard</div>
+  <div class="tab" data-page="ventas" onclick="showPage('ventas')">➕ Registrar</div>
+  <div class="tab" data-page="historial" onclick="showPage('historial')">📋 Historial</div>
+  <div class="tab" data-page="cartera" onclick="showPage('cartera')">💰 Cartera</div>
+  <div class="tab" data-page="lotes" onclick="showPage('lotes')">📦 Lotes</div>
+  <div class="tab" data-page="premium" onclick="showPage('premium')">💎 Lociones 1.1</div>
+  <div class="tab" data-page="consumo" onclick="showPage('consumo')">💸 Consumo</div>
+  <div class="tab app-hidden" data-page="usuarios" id="tabUsuarios" onclick="showPage('usuarios')">👤 Usuarios</div>
 </div>
 
 <div id="page-dashboard" class="page active">
@@ -94,7 +132,7 @@
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
       <input type="file" id="excelFile" accept=".xlsx,.xls" style="font-size:13px;">
       <button class="btn btn-success" onclick="importarExcel()">📥 Importar</button>
-      <button class="btn btn-danger btn-sm" onclick="borrarTodo()">🗑️ Borrar todo</button>
+      <button class="btn btn-danger btn-sm" id="btnBorrarTodo" onclick="borrarTodo()">🗑️ Borrar todo</button>
     </div>
     <div id="msgImport" style="margin-top:12px;font-weight:600;"></div>
   </div>
@@ -165,6 +203,153 @@
   </div>
 </div>
 
+<!-- CONSUMO DE DINERO -->
+<div id="page-consumo" class="page">
+  <div class="cards" id="consumoCards"></div>
+
+  <div class="form-box">
+    <h2 id="c_formTitle">💸 Registrar Movimiento de Dinero</h2>
+    <div class="tipo-toggle">
+      <button type="button" class="tipo-btn active-gasto" id="c_btnGasto" onclick="setTipoMov('gasto')">➖ Registrar Gasto (En qué me lo gasto)</button>
+      <button type="button" class="tipo-btn" id="c_btnIngreso" onclick="setTipoMov('ingreso')">➕ Agregar Dinero / Base (Ej: 100.000)</button>
+    </div>
+    <div class="form-grid">
+      <div class="field" style="grid-column:span 2">
+        <label id="c_lblConcepto">¿En qué te lo vas a gastar / gastaste?</label>
+        <input type="text" id="c_concepto" placeholder="Ej: Domicilio, bolsas, almuerzo, base inicial...">
+      </div>
+      <div class="field">
+        <label>Monto</label>
+        <input type="text" id="c_monto" placeholder="100.000" data-precio oninput="fmtInput(this)">
+      </div>
+      <div class="field">
+        <label>Categoría</label>
+        <select id="c_categoria">
+          <option value="Personal">Personal</option>
+          <option value="Insumos">Insumos / Mercancía</option>
+          <option value="Transporte">Transporte / Domicilio</option>
+          <option value="Alimentación">Alimentación</option>
+          <option value="Servicios">Servicios</option>
+          <option value="Base / Recarga">Base / Recarga</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Método</label>
+        <select id="c_metodo">
+          <option>Efectivo</option>
+          <option>Nequi</option>
+          <option>Transferencia</option>
+          <option>Banco</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Fecha</label>
+        <input type="date" id="c_fecha">
+      </div>
+      <div class="field" style="align-self:flex-end;display:flex;flex-direction:row;gap:8px;">
+        <button type="button" class="btn btn-primary" id="c_btnGuardar" onclick="guardarMovimiento()">✅ Guardar Movimiento</button>
+        <button type="button" class="btn btn-sm" id="c_btnCancelar" style="display:none;background:#e2e8f0;color:#4a5568;" onclick="limpiarMovimiento()">Cancelar</button>
+      </div>
+    </div>
+    <div id="msgConsumo" style="margin-top:12px;font-weight:600;"></div>
+  </div>
+
+  <div class="cartera-filter">
+    <button class="filter-btn active" onclick="filtrarConsumo('todos',this)">Todos</button>
+    <button class="filter-btn" onclick="filtrarConsumo('gasto',this)">➖ Solo Gastos</button>
+    <button class="filter-btn" onclick="filtrarConsumo('ingreso',this)">➕ Solo Ingresos / Base</button>
+  </div>
+
+  <div class="table-box">
+    <div class="table-header">
+      <h2>📊 Control de Consumo y Saldo</h2>
+      <input class="search-box" placeholder="🔍 Buscar concepto..." oninput="buscarConsumo(this.value)">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo</th>
+            <th>Concepto / En qué se usó</th>
+            <th>Categoría</th>
+            <th>Método</th>
+            <th>Monto</th>
+            <th>Deberías tener</th>
+            <th>Usuario</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="consumoTabla"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ADMINISTRAR USUARIOS (SOLO ADMIN) -->
+<div id="page-usuarios" class="page">
+  <div class="cards" id="usuariosCards"></div>
+
+  <div class="form-box">
+    <h2 id="u_formTitle">👤 Crear Nuevo Usuario</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>Nombre completo</label>
+        <input type="text" id="u_nombre" placeholder="Ej: Carlos Pérez">
+      </div>
+      <div class="field">
+        <label>Nombre de usuario (login)</label>
+        <input type="text" id="u_usuario" placeholder="Ej: carlos" autocomplete="off">
+      </div>
+      <div class="field">
+        <label id="u_lblPass">Contraseña</label>
+        <div class="password-wrap">
+          <input type="password" id="u_password" placeholder="Mínimo 4 caracteres" autocomplete="new-password">
+          <button type="button" class="pass-toggle" onclick="togglePass('u_password', this)" aria-label="Mostrar contraseña">👁️</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Rol</label>
+        <select id="u_rol">
+          <option value="usuario">👤 Usuario (Solo sistema)</option>
+          <option value="admin">👑 Administrador (Control total)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Estado</label>
+        <select id="u_activo">
+          <option value="true">✅ Activo</option>
+          <option value="false">⛔ Inactivo</option>
+        </select>
+      </div>
+      <div class="field" style="align-self:flex-end;display:flex;flex-direction:row;gap:8px;">
+        <button type="button" class="btn btn-primary" id="u_btnGuardar" onclick="guardarUsuario()">✅ Crear Usuario</button>
+        <button type="button" class="btn btn-sm" id="u_btnCancelar" style="display:none;background:#e2e8f0;color:#4a5568;" onclick="limpiarUsuario()">Cancelar</button>
+      </div>
+    </div>
+    <div id="msgUsuario" style="margin-top:12px;font-weight:600;"></div>
+  </div>
+
+  <div class="table-box">
+    <div class="table-header"><h2>👥 Usuarios Registrados</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="usuariosTabla"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal">
     <h3>✏️ Editar Venta</h3>
@@ -213,6 +398,8 @@
   </div>
 </div>
 
+</div><!-- /#appContainer -->
+
 <script>
 const LOCIONES_CABALLERO = ["1 millon Lucky","212","212 VIP","Orientica Oud Safron","Aqua de Cartier","Limonny","Bacarat Rouge","Silver Mountain","Swiss Army","Mandarin","Invictus","Angel","Fahrenheit","Baccarat","Orientica","Diesel Plus Plus","Lacoste Red","Blu Chanel","Only the Brave","CH Prive","Amber Gold Edition","Invictus Perfum","Amatista","Khamrah","Issy Miyake","Asad Tafa","Bararat Rouge","Black XS Lexus","Boss Unlimited","Solo Yambal","Starry Night","Faconable","Ultramale","Náutica Voyage","Heros","1 Millon","9PM","Hugo Boss","Lapidus","París Hilton","Bad Diesel","Sauvage","Phantom","Tommy","212 AQUA","212 HEROES","212 SEXY","212 VIP BLACK","212 VIP BLACK RED","212 VIP PARTY FEVER","212 VIP WILD PARTY","212 VIP WINS","360°","360° RED","ADRENALINE","ALLURE HOME SPORT","ANIMALE","AMBER OUD GOLD HARAMAIN","AMBER OUD ROUGE HARAMAIN","AQUA DI GIO","AQUA FAHRENHEIT","ARSENAL","ARABIANS","ARABIANS TONKA","AZZARO","BACCARAT ROUGE 540","BAD","BAD BOY","BAD DIESEL INTENSE","BHARARA KING","BIG PONY 4","BLACK CODE","BLACK GOLD","BLACK XS","BLACK XS AFRODISIACA","BLACK XS LEGEND","BLACK XS L'EXCES","BLACK XS LOS ANGELES","BLUE JEANS","BLUE CHANNEL","BLUE SEDUCTION","BLV BULGARI","BOSS","BOSS BOTTLED NIGHT","BOSS BOTTLED TONIC","BOSS BOTTLED UNITED","BOSS IN MOTION","BOSS ORANGE","BOSS SELECTION","BOSS SOUL","BVLGARI","BVLGARI AQUA","BVLGARI AQVA TONY","BVLGARI ATLANTIQUE","BVLGARI MAN","BVLGARI MAN IN BLACK","BVLGARI POUR HOME","CAROLINA HERRERA","CH AFRICA","CH CENTRAL PARK","CH SPORT","CHIC CAROLINA HERRERA","CK FREE","CK IN 2U","CK ONE","CRISTIANO CR7","CRISTIANO LEGACY","CREED AVENTUS","CURVE","DECLARATION","DAVID BECKHAM","DIESEL","DOLCE GABBANA","DOLCE GABBANA POUR HOMME","DORSAY","DRAKAR","EAU D CARTIER","EROS VERSACCE","ESCAPE","ETERNITY","EUPHORIA","FERRAGAMO","FERRARI BLACK","FUEL FOR LIFE","FUEL FOR LIFE SPIRIT","GIVENCHY","GIVENCHY BLUE","GIVENCHY GENTLEMAN","GUESS NIGHT","HAPPY CLINIQUE","HUGO DARK BLUE","HUGO ELEMENT","HUGO ENERGISE","HUGO ICED","HUGO JUST DIFERENT","HUGO RED","HUGO REVERSED","HUGO URBAN JOURNEY","IL KAKUNO","IL FEMME","INSURRECTION","INTENSE CAFÉ MONTALE","INVICTUS AQUA","INVICTUS VICTORY","ISSEY MIYAKE SPORT","ISSEY MIYAKE NUIT","JEAN PAUL GAULTIER","JIMMY CHOO","JORDAN","L.12.12 BLUE","L.12.12 EAU FRAICHE","L.12.12 NOIR","L.12.12 ROUGE","L.12.12 VERT","L.12.12 WHITE","L.12.12 YELLOW","L'AVENTURE AL HARAMAIN","L'HOMME LACOSTE","LACOSTE CHALLENGE","LACOSTE ESSENTIAL","LACOSTE LIVE","LIGHT BLUE","LOLITA LEMPICKA","LOWE 7","LOWE 7 ANONIMO","LUNA ROSA EAU SPORT PRADA","MERCEDES BENZ CLUB","MINOTAURO","MONTANA","MONTBLANC EMBLEM","MONTBLANC LEGEND","MONTBLANC LEGEND SPIRIT","MONTBLANC EXPLORER","MONTBLANC NIGHT","MONTBLANC PRESENCE","MOSCHINO FOREVER","MOSCHINO FOREVER SILING","NAUTICA LIFE","OHM","OMBRE NOMADA","ONE MILLION INTENSE","ONE MILLION PRIVE","ONLY THE BRAVE TATTOO","ONLY THE BRAVE WILD","OSADIA","OSCAR DE LA RENTA","PI GIVENCHY","PI NEO GIVENCHY","PINO SILVESTRE","POLO BLUE","POLO RED","SANTOS DE CARTIER","SOLO","SOLO LOEWE","SPIRIT OF THE BRAVE","STARWALKER","SWISS ARMY WATER","THE ONE","THE SECRET","TOY BOY MOSCHINO","VERSACE DYLAN BLUE POUR HOMME","VERSACE FRAICHE","VERSACE POUR HOMME","VERY IRRESISTIBLE","XY HUGO BOSS","YVES SAINT LAURENT","ZLATAN"].sort();
 
@@ -220,36 +407,279 @@ const LOCIONES_DAMA = ["Can Can","CH","Coco Mademoiselle","Coconut passion","Del
 
 const API = "https://administracion-lociones-back.vercel.app/api";
 
+// Usuario administrador quemado temporalmente (respaldo mientras conectas /api/auth en el backend)
+const DEMO_ADMIN_USER = {
+  _id: 'local-admin-1',
+  nombre: 'Administrador',
+  usuario: 'admin',
+  password: 'admin123',
+  rol: 'admin',
+  activo: true
+};
+
+function getLocalUsers(){
+  try{
+    const raw = localStorage.getItem('pg_local_users');
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  }catch{}
+  const initial = [{...DEMO_ADMIN_USER}];
+  localStorage.setItem('pg_local_users', JSON.stringify(initial));
+  return initial;
+}
+function saveLocalUsers(list){
+  localStorage.setItem('pg_local_users', JSON.stringify(list));
+}
+function getLocalCaja(){
+  try{
+    const parsed = JSON.parse(localStorage.getItem('pg_local_caja') || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  }catch{ return []; }
+}
+function saveLocalCaja(list){
+  localStorage.setItem('pg_local_caja', JSON.stringify(list));
+}
+
+let authToken = localStorage.getItem('pg_token') || '';
+let currentUser = null;
+try { currentUser = JSON.parse(localStorage.getItem('pg_user') || 'null'); } catch { currentUser = null; }
+
 let ventas = [];
 let prem = [];
 let lotes = [];
+let cajaMovs = [];
+let usuariosLista = [];
 let editIdx = null;
 let pagoIdx = null;
 let filtroCartera = 'todos';
 let generoActual = 'caballero';
 
+function esc(str){
+  return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function togglePass(inputId, btn){
+  const input = document.getElementById(inputId);
+  if(!input) return;
+  const esPass = input.type === 'password';
+  input.type = esPass ? 'text' : 'password';
+  btn.textContent = esPass ? '🙈' : '👁️';
+}
+
+async function apiFetch(path, options = {}){
+  const headers = {...(options.headers || {})};
+  if(authToken && !authToken.startsWith('local-')) headers['Authorization'] = `Bearer ${authToken}`;
+  if(options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`${API}${path}`, {...options, headers});
+  if(res.status === 401 && path !== '/auth/login' && !authToken.startsWith('local-')){
+    cerrarSesion('Tu sesión expiró. Inicia sesión nuevamente.');
+    throw new Error('Sesión expirada');
+  }
+  return res;
+}
+
+function mostrarApp(){
+  document.getElementById('loginScreen').classList.add('app-hidden');
+  document.getElementById('appContainer').classList.remove('app-hidden');
+  aplicarPermisosRol();
+}
+
+function mostrarLogin(mensaje = ''){
+  document.getElementById('appContainer').classList.add('app-hidden');
+  document.getElementById('loginScreen').classList.remove('app-hidden');
+  const errEl = document.getElementById('loginError');
+  if(mensaje){
+    errEl.textContent = mensaje;
+    errEl.classList.add('show');
+  } else {
+    errEl.classList.remove('show');
+    errEl.textContent = '';
+  }
+}
+
+function aplicarPermisosRol(){
+  if(!currentUser) return;
+  const esAdmin = currentUser.rol === 'admin';
+  document.getElementById('headerUserName').textContent = currentUser.nombre || currentUser.usuario;
+  const roleBadge = document.getElementById('headerUserRole');
+  roleBadge.textContent = esAdmin ? '👑 Admin' : '👤 Usuario';
+  roleBadge.classList.toggle('admin', esAdmin);
+
+  const tabUsuarios = document.getElementById('tabUsuarios');
+  if(tabUsuarios) tabUsuarios.classList.toggle('app-hidden', !esAdmin);
+
+  const btnBorrar = document.getElementById('btnBorrarTodo');
+  if(btnBorrar) btnBorrar.style.display = esAdmin ? '' : 'none';
+}
+
+async function iniciarSesion(e){
+  e.preventDefault();
+  const usuario = document.getElementById('login_usuario').value.trim().toLowerCase();
+  const password = document.getElementById('login_password').value;
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+  errEl.classList.remove('show');
+  btn.disabled = true;
+  btn.textContent = '⏳ Ingresando...';
+  try{
+    let usarRespaldoLocal = false;
+    try{
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({usuario, password})
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if(res.status === 404 || res.status === 405 || (!res.ok && !contentType.includes('application/json'))){
+        usarRespaldoLocal = true;
+      } else {
+        const data = await res.json().catch(() => ({}));
+        if(!res.ok){
+          throw new Error(data.error || data.message || 'Usuario o contraseña incorrectos');
+        }
+        authToken = data.token || '';
+        currentUser = data.user || null;
+        if(!authToken || !currentUser){
+          throw new Error('Respuesta inválida del servidor');
+        }
+      }
+    }catch(netErr){
+      // Si el backend aún no tiene /auth/login (404 sin CORS o error de red), usar respaldo local
+      if(netErr.name === 'TypeError'){
+        usarRespaldoLocal = true;
+      } else {
+        throw netErr;
+      }
+    }
+
+    if(usarRespaldoLocal){
+      const localUsers = getLocalUsers();
+      const found = localUsers.find(u => (u.usuario || '').toLowerCase() === usuario && u.password === password);
+      if(!found){
+        throw new Error('Usuario o contraseña incorrectos');
+      }
+      if(found.activo === false){
+        throw new Error('Este usuario está desactivado');
+      }
+      authToken = 'local-' + found._id;
+      currentUser = {_id: found._id, nombre: found.nombre, usuario: found.usuario, rol: found.rol, activo: found.activo !== false};
+    }
+
+    localStorage.setItem('pg_token', authToken);
+    localStorage.setItem('pg_user', JSON.stringify(currentUser));
+    document.getElementById('login_password').value = '';
+    mostrarApp();
+    await cargarDatos();
+    const urlPage = new URLSearchParams(window.location.search).get('page');
+    if(urlPage && document.getElementById('page-' + urlPage)){
+      await showPage(urlPage);
+    }
+  }catch(err){
+    errEl.textContent = err.message || 'No se pudo iniciar sesión';
+    errEl.classList.add('show');
+  }finally{
+    btn.disabled = false;
+    btn.textContent = '🔐 Iniciar Sesión';
+  }
+}
+
+function cerrarSesion(mensaje = ''){
+  authToken = '';
+  currentUser = null;
+  localStorage.removeItem('pg_token');
+  localStorage.removeItem('pg_user');
+  ventas = [];
+  prem = [];
+  lotes = [];
+  cajaMovs = [];
+  usuariosLista = [];
+  mostrarLogin(mensaje);
+}
+
+async function verificarSesion(){
+  if(!authToken || !currentUser){
+    mostrarLogin();
+    return;
+  }
+  mostrarApp();
+  if(!authToken.startsWith('local-')){
+    try{
+      const res = await apiFetch('/auth/me');
+      if(res.ok){
+        const data = await res.json();
+        if(data.user){
+          currentUser = data.user;
+          localStorage.setItem('pg_user', JSON.stringify(currentUser));
+          aplicarPermisosRol();
+        }
+      }
+    }catch(e){
+      console.warn('No se pudo validar /auth/me:', e);
+      if(!authToken) return;
+    }
+  }
+  await cargarDatos();
+  const urlPage = new URLSearchParams(window.location.search).get('page');
+  if(urlPage && document.getElementById('page-' + urlPage)){
+    await showPage(urlPage);
+  }
+}
+
 async function cargarVentas(){
   try{
-    const res = await fetch(`${API}/ventas`);
+    const res = await apiFetch('/ventas');
     if(!res.ok) throw new Error("Error al cargar las ventas");
     ventas = await res.json();
   }catch(e){console.error(e);ventas=[];}
   try{
-    const r2 = await fetch(`${API}/premium`);
+    const r2 = await apiFetch('/premium');
     prem = r2.ok ? await r2.json() : [];
   }catch(e){console.error(e);prem=[];}
 }
 async function cargarLotes(){
   try{
-    const res = await fetch(`${API}/lotes`);
+    const res = await apiFetch('/lotes');
     if(!res.ok) throw new Error("Error al cargar los lotes");
     lotes = await res.json();
     if(lotes.length && typeof lotes[0]==="object") lotes = lotes.map(l=>l.nombre);
   }catch(e){console.error(e);lotes=[];}
 }
+function debeUsarRespaldoLocal(res, err){
+  if(authToken.startsWith('local-')) return true;
+  if(res){
+    const ct = res.headers ? (res.headers.get('content-type') || '') : '';
+    if(res.status === 404 || res.status === 405 || (!res.ok && !ct.includes('application/json'))) return true;
+  }
+  if(err && err.name === 'TypeError') return true;
+  return false;
+}
+async function cargarCaja(){
+  try{
+    const res = await apiFetch('/caja');
+    if(debeUsarRespaldoLocal(res)){ cajaMovs = getLocalCaja(); return; }
+    if(!res.ok) throw new Error("Error al cargar movimientos de caja");
+    cajaMovs = await res.json();
+  }catch(e){
+    if(debeUsarRespaldoLocal(null, e)){ cajaMovs = getLocalCaja(); return; }
+    console.error(e);cajaMovs=[];
+  }
+}
+async function cargarUsuarios(){
+  if(!currentUser || currentUser.rol !== 'admin'){ usuariosLista = []; return; }
+  try{
+    const res = await apiFetch('/usuarios');
+    if(debeUsarRespaldoLocal(res)){ usuariosLista = getLocalUsers(); return; }
+    if(!res.ok) throw new Error("Error al cargar usuarios");
+    usuariosLista = await res.json();
+  }catch(e){
+    if(debeUsarRespaldoLocal(null, e)){ usuariosLista = getLocalUsers(); return; }
+    console.error(e);usuariosLista=[];
+  }
+}
 async function cargarDatos(){
-  await cargarLotes();
-  await cargarVentas();
+  await Promise.all([cargarLotes(), cargarVentas(), cargarCaja(), cargarUsuarios()]);
   renderAll();
 }
 
@@ -266,14 +696,15 @@ function setPV(id,val){
 }
 
 async function showPage(p){
+  if(p === 'usuarios' && (!currentUser || currentUser.rol !== 'admin')){
+    p = 'dashboard';
+  }
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
   document.getElementById('page-'+p).classList.add('active');
-  const tabs = ['dashboard','ventas','historial','cartera','lotes','premium'];
-  document.querySelectorAll('.tab')[tabs.indexOf(p)].classList.add('active');
-  await cargarVentas();
-  await cargarLotes();
-  renderAll();
+  const activeTab = document.querySelector(`.tab[data-page="${p}"]`);
+  if(activeTab) activeTab.classList.add('active');
+  await cargarDatos();
 }
 
 function llenarLocionSelect(sel, lista, val=''){
@@ -312,7 +743,7 @@ async function registrarVenta(){
   const cuanto = n('f_cuanto')||total;
   const venta = {cliente:c('f_cliente'),lote:c('f_lote'),locion:c('f_locion'),cantidad,costo,precio,total,estado,cuanto,metodo:c('f_metodo')};
   try{
-    const res = await fetch(`${API}/ventas`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(venta)});
+    const res = await apiFetch('/ventas',{method:"POST",body:JSON.stringify(venta)});
     if(!res.ok) throw new Error("Error al registrar la venta");
     await cargarVentas();
     ['f_cliente','f_cuanto'].forEach(id=>document.getElementById(id).value='');
@@ -332,7 +763,7 @@ async function agregarLote(){
   const nombre = document.getElementById('l_nombre').value.trim();
   if(!nombre) return;
   try{
-    const res = await fetch(`${API}/lotes`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre})});
+    const res = await apiFetch('/lotes',{method:"POST",body:JSON.stringify({nombre})});
     if(!res.ok) throw new Error("No fue posible crear el lote");
     await cargarLotes();
     document.getElementById('l_nombre').value='';
@@ -352,7 +783,7 @@ function renderAll(){
   llenarLocionSelect(document.getElementById('f_locion'), generoActual==='caballero'?LOCIONES_CABALLERO:LOCIONES_DAMA);
   const clientes = [...new Set([...ventas,...prem].map(v=>v.cliente))];
   document.getElementById('clientesList').innerHTML = clientes.map(c=>`<option value="${c}">`).join('');
-  renderDashboard();renderHistorial();renderCartera();renderLotes();renderPrem();
+  renderDashboard();renderHistorial();renderCartera();renderLotes();renderPrem();renderConsumo();renderUsuarios();
 }
 
 function renderDashboard(){
@@ -455,8 +886,8 @@ async function addPrem(){
   const total = cantidad*precio, estado = g('x_estado');
   const venta = {cliente:g('x_cliente'),locion:g('x_locion'),cantidad,costo,precio,total,estado,cuanto:estado==='Debe'?(getP('x_cuanto')||total):total,metodo:g('x_metodo')};
   try{
-    const url = editPrem ? `${API}/premium/${editPrem}` : `${API}/premium`;
-    const res = await fetch(url,{method:editPrem?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(venta)});
+    const path = editPrem ? `/premium/${editPrem}` : `/premium`;
+    const res = await apiFetch(path,{method:editPrem?"PUT":"POST",body:JSON.stringify(venta)});
     if(!res.ok) throw new Error();
     await cargarVentas();
     limpiarPrem();
@@ -466,7 +897,7 @@ async function addPrem(){
 async function pagoPrem(id){
   const v = prem.find(x=>x._id===id); if(!v) return;
   try{
-    const res = await fetch(`${API}/premium/${id}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({...v,estado:"Pago",cuanto:v.total})});
+    const res = await apiFetch(`/premium/${id}`,{method:"PUT",body:JSON.stringify({...v,estado:"Pago",cuanto:v.total})});
     if(!res.ok) throw new Error();
     await cargarVentas(); renderAll();
   }catch(e){alert('Error al registrar el pago');}
@@ -474,7 +905,7 @@ async function pagoPrem(id){
 async function delPrem(id){
   if(!confirm('¿Eliminar?')) return;
   try{
-    const res = await fetch(`${API}/premium/${id}`,{method:"DELETE"});
+    const res = await apiFetch(`/premium/${id}`,{method:"DELETE"});
     if(!res.ok) throw new Error();
     await cargarVentas(); renderAll();
   }catch(e){alert('Error al eliminar');}
@@ -528,7 +959,7 @@ async function guardarEdicion(){
   };
   venta.total = venta.cantidad*venta.precio;
   try{
-    const res = await fetch(`${API}/ventas/${editIdx}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(venta)});
+    const res = await apiFetch(`/ventas/${editIdx}`,{method:"PUT",body:JSON.stringify(venta)});
     if(!res.ok) throw new Error("Error al actualizar la venta");
     await cargarVentas();
     cerrarModal();
@@ -543,7 +974,7 @@ async function eliminarVenta(){
   if(!editIdx) return;
   if(!confirm("¿Eliminar esta venta?")) return;
   try{
-    const res = await fetch(`${API}/ventas/${editIdx}`,{method:"DELETE"});
+    const res = await apiFetch(`/ventas/${editIdx}`,{method:"DELETE"});
     if(!res.ok) throw new Error("No fue posible eliminar la venta.");
     await cargarVentas();
     cerrarModal();
@@ -571,7 +1002,7 @@ async function confirmarPago(){
   const venta = ventas.find(v=>v._id===pagoIdx);
   if(!venta) return;
   try{
-    const res = await fetch(`${API}/ventas/${pagoIdx}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({...venta,estado:"Pago",cuanto:venta.total,metodo:document.getElementById("p_metodo").value})});
+    const res = await apiFetch(`/ventas/${pagoIdx}`,{method:"PUT",body:JSON.stringify({...venta,estado:"Pago",cuanto:venta.total,metodo:document.getElementById("p_metodo").value})});
     if(!res.ok) throw new Error("Error al registrar el pago.");
     await cargarVentas();
     cerrarPagoModal();
@@ -597,7 +1028,7 @@ async function importarExcel(){
       let importadas = 0;
       for(const sheetName of wb.SheetNames){
         try{
-          await fetch(`${API}/lotes`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre:sheetName})});
+          await apiFetch('/lotes',{method:"POST",body:JSON.stringify({nombre:sheetName})});
         }catch(err){}
         const ws = wb.Sheets[sheetName];
         const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
@@ -613,7 +1044,7 @@ async function importarExcel(){
           const cuanto = Number(row[6])||precio*cantidad;
           const metodo = String(row[7]||"").trim()||"Efectivo";
           const total = precio*cantidad;
-          await fetch(`${API}/ventas`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cliente,lote:sheetName,locion,cantidad,costo,precio,total,estado,cuanto,metodo})});
+          await apiFetch('/ventas',{method:"POST",body:JSON.stringify({cliente,lote:sheetName,locion,cantidad,costo,precio,total,estado,cuanto,metodo})});
           importadas++;
         }
       }
@@ -632,11 +1063,15 @@ async function importarExcel(){
 }
 
 async function borrarTodo(){
+  if(!currentUser || currentUser.rol !== 'admin'){
+    alert("Solo el administrador puede borrar todas las ventas.");
+    return;
+  }
   if(!confirm("¿Borrar TODAS las ventas?")) return;
   try{
     await cargarVentas();
     for(const venta of ventas){
-      await fetch(`${API}/ventas/${venta._id}`,{method:"DELETE"});
+      await apiFetch(`/ventas/${venta._id}`,{method:"DELETE"});
     }
     await cargarVentas();
     renderAll();
@@ -648,7 +1083,443 @@ async function borrarTodo(){
   }
 }
 
-cargarDatos();
+/* ===== CONSUMO DE DINERO ===== */
+let tipoMovActual = 'gasto';
+let editMovId = null;
+let filtroConsumoTipo = 'todos';
+let busquedaConsumo = '';
+
+function hoyISO(){
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function setTipoMov(tipo){
+  tipoMovActual = tipo;
+  const btnG = document.getElementById('c_btnGasto');
+  const btnI = document.getElementById('c_btnIngreso');
+  const lbl = document.getElementById('c_lblConcepto');
+  const cat = document.getElementById('c_categoria');
+  btnG.classList.toggle('active-gasto', tipo === 'gasto');
+  btnI.classList.toggle('active-ingreso', tipo === 'ingreso');
+  if(tipo === 'ingreso'){
+    lbl.textContent = 'Origen / Descripción del dinero que ingresa';
+    document.getElementById('c_concepto').placeholder = 'Ej: Base inicial $100.000, recarga de caja...';
+    cat.value = 'Base / Recarga';
+  } else {
+    lbl.textContent = '¿En qué te lo vas a gastar / gastaste?';
+    document.getElementById('c_concepto').placeholder = 'Ej: Domicilio, bolsas, almuerzo, pago proveedor...';
+    if(cat.value === 'Base / Recarga') cat.value = 'Personal';
+  }
+}
+
+function limpiarMovimiento(){
+  editMovId = null;
+  document.getElementById('c_concepto').value = '';
+  document.getElementById('c_monto').value = '';
+  document.getElementById('c_fecha').value = hoyISO();
+  document.getElementById('c_metodo').value = 'Efectivo';
+  setTipoMov('gasto');
+  document.getElementById('c_formTitle').textContent = '💸 Registrar Movimiento de Dinero';
+  document.getElementById('c_btnGuardar').textContent = '✅ Guardar Movimiento';
+  document.getElementById('c_btnCancelar').style.display = 'none';
+}
+
+function editarMovimiento(id){
+  const m = cajaMovs.find(x => x._id === id);
+  if(!m) return;
+  editMovId = id;
+  setTipoMov(m.tipo || 'gasto');
+  document.getElementById('c_concepto').value = m.concepto || '';
+  setPV('c_monto', m.monto || 0);
+  document.getElementById('c_categoria').value = m.categoria || 'Personal';
+  document.getElementById('c_metodo').value = m.metodo || 'Efectivo';
+  document.getElementById('c_fecha').value = (m.fecha || '').slice(0, 10) || hoyISO();
+  document.getElementById('c_formTitle').textContent = '✏️ Editar Movimiento';
+  document.getElementById('c_btnGuardar').textContent = '💾 Actualizar';
+  document.getElementById('c_btnCancelar').style.display = 'inline-block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+async function guardarMovimiento(){
+  const concepto = document.getElementById('c_concepto').value.trim();
+  const monto = getP('c_monto');
+  const categoria = document.getElementById('c_categoria').value;
+  const metodo = document.getElementById('c_metodo').value;
+  const fecha = document.getElementById('c_fecha').value || hoyISO();
+  const msg = document.getElementById('msgConsumo');
+
+  if(!concepto || monto <= 0){
+    msg.style.color = '#dc2626';
+    msg.textContent = '⚠️ Escribe el concepto y un monto mayor a 0.';
+    return;
+  }
+
+  const payload = {
+    tipo: tipoMovActual,
+    concepto,
+    categoria,
+    monto,
+    metodo,
+    fecha,
+    usuarioNombre: currentUser ? (currentUser.nombre || currentUser.usuario) : ''
+  };
+
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const path = editMovId ? `/caja/${editMovId}` : '/caja';
+        const res = await apiFetch(path, {method: editMovId ? 'PUT' : 'POST', body: JSON.stringify(payload)});
+        if(debeUsarRespaldoLocal(res)){
+          usoLocal = true;
+        } else {
+          const data = await res.json().catch(() => ({}));
+          if(!res.ok) throw new Error(data.error || 'Error al guardar el movimiento');
+        }
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      const lista = getLocalCaja();
+      if(editMovId){
+        const idx = lista.findIndex(x => x._id === editMovId);
+        if(idx !== -1) lista[idx] = {...lista[idx], ...payload};
+      } else {
+        lista.push({...payload, _id: 'local-mov-' + Date.now(), createdAt: new Date().toISOString()});
+      }
+      saveLocalCaja(lista);
+    }
+    await cargarCaja();
+    limpiarMovimiento();
+    renderConsumo();
+    msg.style.color = '#16a34a';
+    msg.textContent = '✅ Movimiento guardado correctamente.';
+    setTimeout(() => msg.textContent = '', 3000);
+  }catch(e){
+    console.error(e);
+    msg.style.color = '#dc2626';
+    msg.textContent = '❌ ' + (e.message || 'No se pudo guardar el movimiento.');
+  }
+}
+
+async function eliminarMovimiento(id){
+  if(!confirm('¿Eliminar este movimiento de dinero?')) return;
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const res = await apiFetch(`/caja/${id}`, {method: 'DELETE'});
+        if(debeUsarRespaldoLocal(res)) usoLocal = true;
+        else if(!res.ok) throw new Error('No se pudo eliminar');
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      saveLocalCaja(getLocalCaja().filter(x => x._id !== id));
+    }
+    await cargarCaja();
+    renderConsumo();
+  }catch(e){
+    console.error(e);
+    alert('Error al eliminar el movimiento.');
+  }
+}
+
+function filtrarConsumo(tipo, btn){
+  filtroConsumoTipo = tipo;
+  document.querySelectorAll('#page-consumo .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderConsumo();
+}
+
+function buscarConsumo(q){
+  busquedaConsumo = q.toLowerCase();
+  renderConsumo();
+}
+
+function renderConsumo(){
+  const fechaEl = document.getElementById('c_fecha');
+  if(fechaEl && !fechaEl.value) fechaEl.value = hoyISO();
+
+  const totalIngresos = cajaMovs.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + (Number(m.monto) || 0), 0);
+  const totalGastos = cajaMovs.filter(m => m.tipo === 'gasto').reduce((a, m) => a + (Number(m.monto) || 0), 0);
+  const saldoActual = totalIngresos - totalGastos;
+
+  document.getElementById('consumoCards').innerHTML = `
+    <div class="card ${saldoActual >= 0 ? 'green' : 'red'}">
+      <div class="label">💰 Deberías tener</div>
+      <div class="value">${fmt(saldoActual)}</div>
+    </div>
+    <div class="card blue">
+      <div class="label">➕ Total Ingresado</div>
+      <div class="value">${fmt(totalIngresos)}</div>
+    </div>
+    <div class="card red">
+      <div class="label">➖ Total Gastado</div>
+      <div class="value">${fmt(totalGastos)}</div>
+    </div>
+    <div class="card">
+      <div class="label">🧾 Movimientos</div>
+      <div class="value">${cajaMovs.length}</div>
+    </div>`;
+
+  // Calcular saldo acumulado en orden cronológico (más antiguo -> más reciente)
+  const ordenCrono = [...cajaMovs].sort((a, b) => {
+    const fa = (a.fecha || a.createdAt || '').slice(0, 10);
+    const fb = (b.fecha || b.createdAt || '').slice(0, 10);
+    if(fa !== fb) return fa.localeCompare(fb);
+    return (a.createdAt || '').localeCompare(b.createdAt || '');
+  });
+
+  let acumulado = 0;
+  const conSaldo = ordenCrono.map(m => {
+    const val = Number(m.monto) || 0;
+    acumulado += m.tipo === 'ingreso' ? val : -val;
+    return {...m, saldoDespues: acumulado};
+  });
+
+  // Mostrar del más reciente al más antiguo
+  let lista = [...conSaldo].reverse();
+  if(filtroConsumoTipo !== 'todos'){
+    lista = lista.filter(m => m.tipo === filtroConsumoTipo);
+  }
+  if(busquedaConsumo){
+    lista = lista.filter(m =>
+      (m.concepto || '').toLowerCase().includes(busquedaConsumo) ||
+      (m.categoria || '').toLowerCase().includes(busquedaConsumo) ||
+      (m.usuarioNombre || '').toLowerCase().includes(busquedaConsumo)
+    );
+  }
+
+  document.getElementById('consumoTabla').innerHTML = lista.map(m => {
+    const esIngreso = m.tipo === 'ingreso';
+    const fechaTxt = (m.fecha || m.createdAt || '').slice(0, 10) || '-';
+    return `<tr>
+      <td>${esc(fechaTxt)}</td>
+      <td><span class="badge ${esIngreso ? 'ingreso' : 'gasto'}">${esIngreso ? '➕ Ingreso' : '➖ Gasto'}</span></td>
+      <td><strong>${esc(m.concepto)}</strong></td>
+      <td>${esc(m.categoria || '-')}</td>
+      <td>${esc(m.metodo || '-')}</td>
+      <td class="${esIngreso ? 'monto-positivo' : 'monto-negativo'}">${esIngreso ? '+' : '-'}${fmt(m.monto)}</td>
+      <td class="saldo-celda ${m.saldoDespues < 0 ? 'negativo' : ''}">${fmt(m.saldoDespues)}</td>
+      <td>${esc(m.usuarioNombre || '-')}</td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="editarMovimiento('${m._id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarMovimiento('${m._id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" style="text-align:center;padding:30px;color:#a0aec0;">Sin movimientos registrados aún</td></tr>';
+}
+
+/* ===== ADMINISTRACIÓN DE USUARIOS (SOLO ADMIN) ===== */
+let editUserId = null;
+
+function limpiarUsuario(){
+  editUserId = null;
+  document.getElementById('u_nombre').value = '';
+  document.getElementById('u_usuario').value = '';
+  document.getElementById('u_password').value = '';
+  document.getElementById('u_rol').value = 'usuario';
+  document.getElementById('u_activo').value = 'true';
+  document.getElementById('u_formTitle').textContent = '👤 Crear Nuevo Usuario';
+  document.getElementById('u_lblPass').textContent = 'Contraseña';
+  document.getElementById('u_password').placeholder = 'Mínimo 4 caracteres';
+  document.getElementById('u_btnGuardar').textContent = '✅ Crear Usuario';
+  document.getElementById('u_btnCancelar').style.display = 'none';
+}
+
+function editarUsuario(id){
+  const u = usuariosLista.find(x => x._id === id);
+  if(!u) return;
+  editUserId = id;
+  document.getElementById('u_nombre').value = u.nombre || '';
+  document.getElementById('u_usuario').value = u.usuario || '';
+  document.getElementById('u_password').value = '';
+  document.getElementById('u_rol').value = u.rol || 'usuario';
+  document.getElementById('u_activo').value = u.activo === false ? 'false' : 'true';
+  document.getElementById('u_formTitle').textContent = '✏️ Editar Usuario';
+  document.getElementById('u_lblPass').textContent = 'Nueva contraseña (opcional)';
+  document.getElementById('u_password').placeholder = 'Dejar vacío para mantener la actual';
+  document.getElementById('u_btnGuardar').textContent = '💾 Actualizar';
+  document.getElementById('u_btnCancelar').style.display = 'inline-block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+async function guardarUsuario(){
+  const nombre = document.getElementById('u_nombre').value.trim();
+  const usuario = document.getElementById('u_usuario').value.trim().toLowerCase();
+  const password = document.getElementById('u_password').value;
+  const rol = document.getElementById('u_rol').value;
+  const activo = document.getElementById('u_activo').value === 'true';
+  const msg = document.getElementById('msgUsuario');
+
+  if(!nombre || !usuario){
+    msg.style.color = '#dc2626';
+    msg.textContent = '⚠️ Nombre y usuario son obligatorios.';
+    return;
+  }
+  if(!editUserId && password.length < 4){
+    msg.style.color = '#dc2626';
+    msg.textContent = '⚠️ La contraseña debe tener al menos 4 caracteres.';
+    return;
+  }
+  if(editUserId && password && password.length < 4){
+    msg.style.color = '#dc2626';
+    msg.textContent = '⚠️ Si cambias la contraseña, debe tener al menos 4 caracteres.';
+    return;
+  }
+
+  const payload = {nombre, usuario, rol, activo};
+  if(password) payload.password = password;
+
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const path = editUserId ? `/usuarios/${editUserId}` : '/usuarios';
+        const res = await apiFetch(path, {method: editUserId ? 'PUT' : 'POST', body: JSON.stringify(payload)});
+        if(debeUsarRespaldoLocal(res)){
+          usoLocal = true;
+        } else {
+          const data = await res.json().catch(() => ({}));
+          if(!res.ok) throw new Error(data.error || 'Error al guardar usuario');
+        }
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      const lista = getLocalUsers();
+      const duplicado = lista.find(u => (u.usuario || '').toLowerCase() === usuario && u._id !== editUserId);
+      if(duplicado) throw new Error('Ese nombre de usuario ya existe');
+      if(editUserId){
+        const idx = lista.findIndex(x => x._id === editUserId);
+        if(idx !== -1){
+          lista[idx] = {...lista[idx], nombre, usuario, rol, activo, ...(password ? {password} : {})};
+        }
+      } else {
+        lista.push({_id: 'local-user-' + Date.now(), nombre, usuario, password, rol, activo});
+      }
+      saveLocalUsers(lista);
+    }
+    await cargarUsuarios();
+    limpiarUsuario();
+    renderUsuarios();
+    msg.style.color = '#16a34a';
+    msg.textContent = '✅ Usuario guardado correctamente.';
+    setTimeout(() => msg.textContent = '', 3000);
+  }catch(e){
+    console.error(e);
+    msg.style.color = '#dc2626';
+    msg.textContent = '❌ ' + (e.message || 'Error al guardar usuario.');
+  }
+}
+
+async function toggleEstadoUsuario(id){
+  const u = usuariosLista.find(x => x._id === id);
+  if(!u) return;
+  if(currentUser && u._id === currentUser._id){
+    alert('No puedes desactivar tu propio usuario.');
+    return;
+  }
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const res = await apiFetch(`/usuarios/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({nombre: u.nombre, usuario: u.usuario, rol: u.rol, activo: !(u.activo !== false)})
+        });
+        if(debeUsarRespaldoLocal(res)) usoLocal = true;
+        else if(!res.ok) throw new Error();
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      const lista = getLocalUsers();
+      const idx = lista.findIndex(x => x._id === id);
+      if(idx !== -1) lista[idx].activo = !(lista[idx].activo !== false);
+      saveLocalUsers(lista);
+    }
+    await cargarUsuarios();
+    renderUsuarios();
+  }catch(e){
+    alert('No se pudo actualizar el estado del usuario.');
+  }
+}
+
+async function eliminarUsuario(id){
+  if(currentUser && id === currentUser._id){
+    alert('No puedes eliminar tu propio usuario activo.');
+    return;
+  }
+  if(!confirm('¿Eliminar este usuario definitivamente?')) return;
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const res = await apiFetch(`/usuarios/${id}`, {method: 'DELETE'});
+        if(debeUsarRespaldoLocal(res)) usoLocal = true;
+        else {
+          const data = await res.json().catch(() => ({}));
+          if(!res.ok) throw new Error(data.error || 'Error al eliminar');
+        }
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      saveLocalUsers(getLocalUsers().filter(x => x._id !== id));
+    }
+    await cargarUsuarios();
+    renderUsuarios();
+  }catch(e){
+    alert(e.message || 'No se pudo eliminar el usuario.');
+  }
+}
+
+function renderUsuarios(){
+  if(!currentUser || currentUser.rol !== 'admin') return;
+  const total = usuariosLista.length;
+  const admins = usuariosLista.filter(u => u.rol === 'admin').length;
+  const activos = usuariosLista.filter(u => u.activo !== false).length;
+
+  document.getElementById('usuariosCards').innerHTML = `
+    <div class="card blue"><div class="label">Total Usuarios</div><div class="value">${total}</div></div>
+    <div class="card"><div class="label">Administradores</div><div class="value">${admins}</div></div>
+    <div class="card green"><div class="label">Activos</div><div class="value">${activos}</div></div>`;
+
+  document.getElementById('usuariosTabla').innerHTML = usuariosLista.map(u => {
+    const esActivo = u.activo !== false;
+    const esAdmin = u.rol === 'admin';
+    const esYo = currentUser && u._id === currentUser._id;
+    return `<tr>
+      <td><strong>${esc(u.nombre)}</strong>${esYo ? ' <small style="color:#7c3aed;">(Tú)</small>' : ''}</td>
+      <td><code>${esc(u.usuario)}</code></td>
+      <td><span class="badge ${esAdmin ? 'admin' : 'usuario'}">${esAdmin ? '👑 Admin' : '👤 Usuario'}</span></td>
+      <td><span class="badge ${esActivo ? 'pago' : 'inactivo'}">${esActivo ? '✅ Activo' : '⛔ Inactivo'}</span></td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="editarUsuario('${u._id}')">✏️</button>
+        ${!esYo ? `<button class="btn btn-sm" style="background:#f1f5f9;color:#334155;" onclick="toggleEstadoUsuario('${u._id}')">${esActivo ? '⛔ Desactivar' : '✅ Activar'}</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarUsuario('${u._id}')">🗑️</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="5" style="text-align:center;padding:30px;color:#a0aec0;">Sin usuarios registrados</td></tr>';
+}
+
+verificarSesion();
 
 // ===== PWA: Registrar Service Worker =====
 if ('serviceWorker' in navigator) {

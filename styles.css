@@ -1,8 +1,14 @@
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
 body{background:#f0f2f5;min-height:100vh;}
-.header{background:linear-gradient(135deg,#1a1a2e,#16213e);color:white;padding:16px 24px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 12px rgba(0,0,0,.3);}
+.header{background:linear-gradient(135deg,#1a1a2e,#16213e);color:white;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:0 2px 12px rgba(0,0,0,.3);}
 .header .logo{font-size:20px;font-weight:700;}
 .header .subtitle{font-size:12px;color:#a0aec0;}
+.header-user{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.user-pill{background:rgba(255,255,255,.12);padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.user-role{background:#2563eb;color:white;padding:2px 8px;border-radius:12px;font-size:10px;text-transform:uppercase;letter-spacing:.4px;}
+.user-role.admin{background:#7c3aed;}
+.btn-logout{background:rgba(220,38,38,.2);color:#fecaca;border:1px solid rgba(220,38,38,.4);padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-logout:hover{background:#dc2626;color:white;}
 .tabs{display:flex;background:white;border-bottom:2px solid #e2e8f0;padding:0 24px;gap:4px;flex-wrap:wrap;}
 .tab{padding:12px 16px;cursor:pointer;font-size:13px;font-weight:600;color:#718096;border-bottom:3px solid transparent;margin-bottom:-2px;transition:.2s;}
 .tab.active{color:#2563eb;border-bottom-color:#2563eb;}
@@ -88,4 +94,57 @@ tr:hover td{background:#f7f9fc;}
 @media(max-width:480px){
   .install-banner{flex-direction:column;align-items:flex-start;}
   .install-banner-actions{width:100%;justify-content:flex-end;}
+  .modal-grid{grid-template-columns:1fr;}
 }
+
+/* ===== LOGIN ===== */
+.login-screen{
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+  background:linear-gradient(135deg,#1a1a2e 0%,#16213e 60%,#0f3460 100%);
+}
+.login-card{
+  background:white;
+  width:100%;max-width:400px;
+  border-radius:16px;
+  padding:32px 28px;
+  box-shadow:0 20px 60px rgba(0,0,0,.35);
+}
+.login-brand{text-align:center;margin-bottom:24px;}
+.login-brand img{width:64px;height:64px;border-radius:14px;margin-bottom:10px;box-shadow:0 4px 12px rgba(0,0,0,.15);}
+.login-brand h1{font-size:22px;font-weight:700;color:#1a202c;margin-bottom:4px;}
+.login-brand p{font-size:13px;color:#718096;}
+.login-form{display:flex;flex-direction:column;gap:14px;}
+.password-wrap{position:relative;display:flex;align-items:center;}
+.password-wrap input{width:100%;padding-right:42px;}
+.pass-toggle{
+  position:absolute;right:10px;background:none;border:none;cursor:pointer;
+  font-size:16px;color:#718096;padding:4px;
+}
+.login-error{
+  background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;
+  padding:10px 12px;border-radius:8px;font-size:13px;font-weight:600;
+  display:none;
+}
+.login-error.show{display:block;}
+.app-hidden{display:none !important;}
+
+/* ===== CONSUMO DE DINERO ===== */
+.tipo-toggle{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.tipo-btn{
+  flex:1;min-width:160px;padding:10px 16px;border:1.5px solid #e2e8f0;
+  border-radius:10px;background:white;cursor:pointer;font-size:13px;
+  font-weight:700;color:#4a5568;transition:.2s;text-align:center;
+}
+.tipo-btn.active-gasto{background:#fee2e2;color:#b91c1c;border-color:#dc2626;}
+.tipo-btn.active-ingreso{background:#dcfce7;color:#15803d;border-color:#16a34a;}
+.badge.ingreso{background:#dcfce7;color:#15803d;}
+.badge.gasto{background:#fee2e2;color:#b91c1c;}
+.badge.admin{background:#ede9fe;color:#6d28d9;}
+.badge.usuario{background:#dbeafe;color:#1d4ed8;}
+.badge.inactivo{background:#f1f5f9;color:#64748b;}
+.monto-positivo{color:#16a34a;font-weight:700;}
+.monto-negativo{color:#dc2626;font-weight:700;}
+.saldo-celda{font-weight:700;color:#1a202c;}
+.saldo-celda.negativo{color:#dc2626;}
