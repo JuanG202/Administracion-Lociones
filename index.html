@@ -408,14 +408,124 @@ const LOCIONES_DAMA = ["Can Can","CH","Coco Mademoiselle","Coconut passion","Del
 const API = "https://administracion-lociones-back.vercel.app/api";
 
 // Usuario administrador quemado temporalmente (respaldo mientras conectas /api/auth en el backend)
-const DEMO_ADMIN_USER = {
+/*const DEMO_ADMIN_USER = {
   _id: 'local-admin-1',
   nombre: 'Administrador',
   usuario: 'admin',
   password: 'admin123',
   rol: 'admin',
   activo: true
-};
+};*/
+
+
+// FUNCIÓN PARA INICIAR SESIÓN
+async function iniciarSesion(event) {
+
+  event.preventDefault();
+
+  // OBTENER DATOS DEL FORMULARIO
+  const usuario = document
+    .getElementById("login_usuario")
+    .value.trim();
+
+  const password = document
+    .getElementById("login_password")
+    .value;
+
+  const loginError = document.getElementById("loginError");
+
+  const loginBtn = document.getElementById("loginBtn");
+
+  // LIMPIAR ERRORES
+  loginError.textContent = "";
+
+  // DESACTIVAR BOTÓN
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Iniciando sesión...";
+
+  try {
+
+    // ENVIAR INFORMACIÓN AL BACKEND
+    const respuesta = await fetch(`${API}/auth/login`, {
+
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        usuario: usuario,
+        password: password
+      })
+
+    });
+
+    // RECIBIR RESPUESTA
+    const datos = await respuesta.json();
+
+    // VALIDAR RESPUESTA
+    if (!respuesta.ok) {
+
+      throw new Error(
+        datos.mensaje || "Usuario o contraseña incorrectos"
+      );
+
+    }
+
+    // GUARDAR DATOS DE SESIÓN
+    sessionStorage.setItem("token", datos.token);
+
+    sessionStorage.setItem(
+      "usuario",
+      JSON.stringify(datos.usuario)
+    );
+
+    // LOGIN EXITOSO
+    console.log("Inicio de sesión exitoso");
+
+    console.log("Usuario:", datos.usuario.nombre);
+
+    // OCULTAR PANTALLA DE LOGIN
+    document.getElementById("loginScreen").style.display = "none";
+
+  } catch (error) {
+
+    console.error("Error de login:", error);
+
+    loginError.textContent = error.message;
+
+  } finally {
+
+    loginBtn.disabled = false;
+
+    loginBtn.textContent = "🔐 Iniciar Sesión";
+
+  }
+
+}
+
+
+// MOSTRAR Y OCULTAR CONTRASEÑA
+function togglePass(inputId, boton) {
+
+  const input = document.getElementById(inputId);
+
+  if (input.type === "password") {
+
+    input.type = "text";
+
+    boton.textContent = "🙈";
+
+  } else {
+
+    input.type = "password";
+
+    boton.textContent = "👁️";
+
+  }
+
+}
 
 function getLocalUsers(){
   try{
