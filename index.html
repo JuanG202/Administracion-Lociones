@@ -1651,7 +1651,9 @@ window.addEventListener('beforeinstallprompt', e => {
   deferredPrompt = e;
   // Mostrar el banner después de 3 segundos
   setTimeout(() => {
-   if (deferredPrompt) installBanner.classList.add('show');
+  if (deferredPrompt && installBanner) {
+    installBanner.classList.add('show');
+}
   }, 3000);
 });
 
