@@ -624,74 +624,114 @@ function aplicarPermisosRol(){
   if(btnBorrar) btnBorrar.style.display = esAdmin ? '' : 'none';
 }
 
-async function iniciarSesion(e){
+async function iniciarSesion(e) {
   e.preventDefault();
-  const usuario = document.getElementById('login_usuario').value.trim().toLowerCase();
-  const password = document.getElementById('login_password').value;
+
+  const usuario = document
+    .getElementById('login_usuario')
+    .value.trim().toLowerCase();
+
+  const password = document
+    .getElementById('login_password')
+    .value;
+
   const errEl = document.getElementById('loginError');
   const btn = document.getElementById('loginBtn');
+
   errEl.classList.remove('show');
+  errEl.textContent = '';
+
   btn.disabled = true;
   btn.textContent = '⏳ Ingresando...';
-  try{
-    let usarRespaldoLocal = false;
-    try{
-      const res = await fetch(`${API}/auth/login`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({usuario, password})
-      });
-      const contentType = res.headers.get('content-type') || '';
-      if(res.status === 404 || res.status === 405 || (!res.ok && !contentType.includes('application/json'))){
-        usarRespaldoLocal = true;
-      } else {
-        const data = await res.json().catch(() => ({}));
-        if(!res.ok){
-          throw new Error(data.error || data.message || 'Usuario o contraseña incorrectos');
-        }
-        authToken = data.token || '';
-        currentUser = data.user || null;
-        if(!authToken || !currentUser){
-          throw new Error('Respuesta inválida del servidor');
-        }
-      }
-    }catch(netErr){
-      // Si el backend aún no tiene /auth/login (404 sin CORS o error de red), usar respaldo local
-      if(netErr.name === 'TypeError'){
-        usarRespaldoLocal = true;
-      } else {
-        throw netErr;
-      }
+
+  try {
+
+    // 1. ENVIAR CREDENCIALES AL BACKEND
+    const res = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        usuario,
+        password
+      })
+    });
+
+    // 2. RECIBIR RESPUESTA
+    const data = await res.json();
+
+    // 3. VERIFICAR ERRORES
+    if (!res.ok) {
+      throw new Error(
+        data.mensaje ||
+        data.error ||
+        data.message ||
+        'Usuario o contraseña incorrectos'
+      );
     }
 
-    if(usarRespaldoLocal){
-      const localUsers = getLocalUsers();
-      const found = localUsers.find(u => (u.usuario || '').toLowerCase() === usuario && u.password === password);
-      if(!found){
-        throw new Error('Usuario o contraseña incorrectos');
-      }
-      if(found.activo === false){
-        throw new Error('Este usuario está desactivado');
-      }
-      authToken = 'local-' + found._id;
-      currentUser = {_id: found._id, nombre: found.nombre, usuario: found.usuario, rol: found.rol, activo: found.activo !== false};
+    // 4. VALIDAR INFORMACIÓN RECIBIDA
+    if (!data.token || !data.usuario) {
+      throw new Error('Respuesta inválida del servidor');
     }
 
+    // 5. GUARDAR TOKEN
+    authToken = data.token;
+
+    // 6. GUARDAR INFORMACIÓN DEL USUARIO
+    currentUser = {
+      _id: data.usuario.id,
+      nombre: data.usuario.nombre,
+      usuario: data.usuario.usuario,
+      rol: data.usuario.rol,
+      activo: true
+    };
+
+    // 7. GUARDAR SESIÓN
     localStorage.setItem('pg_token', authToken);
-    localStorage.setItem('pg_user', JSON.stringify(currentUser));
+
+    localStorage.setItem(
+      'pg_user',
+      JSON.stringify(currentUser)
+    );
+
+    // 8. LIMPIAR CONTRASEÑA
     document.getElementById('login_password').value = '';
+
+    // 9. MOSTRAR SISTEMA
     mostrarApp();
+
+    // 10. CARGAR INFORMACIÓN
     await cargarDatos();
-    const urlPage = new URLSearchParams(window.location.search).get('page');
-    if(urlPage && document.getElementById('page-' + urlPage)){
+
+    // 11. ABRIR PÁGINA SOLICITADA
+    const urlPage = new URLSearchParams(
+      window.location.search
+    ).get('page');
+
+    if (
+      urlPage &&
+      document.getElementById('page-' + urlPage)
+    ) {
       await showPage(urlPage);
     }
-  }catch(err){
-    errEl.textContent = err.message || 'No se pudo iniciar sesión';
+
+  } catch (err) {
+
+    console.error('Error al iniciar sesión:', err);
+
+    errEl.textContent =
+      err.message || 'No se pudo iniciar sesión';
+
     errEl.classList.add('show');
-  }finally{
+
+  } finally {
+
     btn.disabled = false;
+
     btn.textContent = '🔐 Iniciar Sesión';
+
   }
 }
 
