@@ -282,6 +282,10 @@
 
 <!-- CONSUMO DE DINERO -->
 <div id="page-consumo" class="page">
+  <div id="cajaLocalBanner" class="nota-banner">
+    <span id="cajaLocalTexto"></span>
+    <button type="button" class="btn btn-primary btn-sm" id="btnSyncCaja" onclick="sincronizarCajaLocal()">☁️ Subir al servidor</button>
+  </div>
   <div class="cards" id="consumoCards"></div>
 
   <div class="form-box">
@@ -303,7 +307,7 @@
         <label>Categoría</label>
         <select id="c_categoria">
           <option value="Venta de lociones">Venta de lociones</option>
-          <option value="Insumos" selected>Insumos</option>
+          <option value="Insumos">Insumos</option>
           <option value="Personal" selected>Personal</option>
           <option value="Reinversión">Reinversión</option>
           <option value="Otros">Otros</option>
@@ -493,115 +497,6 @@ const API = "https://administracion-lociones-back.vercel.app/api";
 };*/
 
 
-// FUNCIÓN PARA INICIAR SESIÓN
-async function iniciarSesion(event) {
-
-  event.preventDefault();
-
-  // OBTENER DATOS DEL FORMULARIO
-  const usuario = document
-    .getElementById("login_usuario")
-    .value.trim();
-
-  const password = document
-    .getElementById("login_password")
-    .value;
-
-  const loginError = document.getElementById("loginError");
-
-  const loginBtn = document.getElementById("loginBtn");
-
-  // LIMPIAR ERRORES
-  loginError.textContent = "";
-
-  // DESACTIVAR BOTÓN
-  loginBtn.disabled = true;
-  loginBtn.textContent = "Iniciando sesión...";
-
-  try {
-
-    // ENVIAR INFORMACIÓN AL BACKEND
-    const respuesta = await fetch(`${API}/auth/login`, {
-
-      method: "POST",
-
-      headers: {
-        "Content-Type": "application/json"
-      },
-
-      body: JSON.stringify({
-        usuario: usuario,
-        password: password
-      })
-
-    });
-
-    // RECIBIR RESPUESTA
-    const datos = await respuesta.json();
-
-    // VALIDAR RESPUESTA
-    if (!respuesta.ok) {
-
-      throw new Error(
-        datos.mensaje || "Usuario o contraseña incorrectos"
-      );
-
-    }
-
-    // GUARDAR DATOS DE SESIÓN
-    sessionStorage.setItem("token", datos.token);
-
-    sessionStorage.setItem(
-      "usuario",
-      JSON.stringify(datos.usuario)
-    );
-
-    // LOGIN EXITOSO
-    console.log("Inicio de sesión exitoso");
-
-    console.log("Usuario:", datos.usuario.nombre);
-
-    // OCULTAR PANTALLA DE LOGIN
-    document.getElementById("loginScreen").style.display = "none";
-
-  } catch (error) {
-
-    console.error("Error de login:", error);
-
-    loginError.textContent = error.message;
-
-  } finally {
-
-    loginBtn.disabled = false;
-
-    loginBtn.textContent = "🔐 Iniciar Sesión";
-
-  }
-
-}
-
-
-// MOSTRAR Y OCULTAR CONTRASEÑA
-function togglePass(inputId, boton) {
-
-  const input = document.getElementById(inputId);
-
-  if (input.type === "password") {
-
-    input.type = "text";
-
-    boton.textContent = "🙈";
-
-  } else {
-
-    input.type = "password";
-
-    boton.textContent = "👁️";
-
-  }
-
-}
-
 function getLocalUsers(){
   try{
     const raw = localStorage.getItem('pg_local_users');
@@ -610,9 +505,7 @@ function getLocalUsers(){
       if(Array.isArray(parsed) && parsed.length) return parsed;
     }
   }catch{}
-  const initial = [{...DEMO_ADMIN_USER}];
-  localStorage.setItem('pg_local_users', JSON.stringify(initial));
-  return initial;
+  return [];
 }
 function saveLocalUsers(list){
   localStorage.setItem('pg_local_users', JSON.stringify(list));
@@ -670,7 +563,9 @@ async function apiFetch(path, options = {}){
   if(authToken && !authToken.startsWith('local-')) headers['Authorization'] = `Bearer ${authToken}`;
   if(options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${API}${path}`, {...options, headers});
-  if(res.status === 401 && path !== '/auth/login' && !authToken.startsWith('local-')){
+  const rutasOpcionales = ['/caja', '/notas', '/usuarios'];
+  const esOpcional = rutasOpcionales.some(r => path.startsWith(r));
+  if(res.status === 401 && path !== '/auth/login' && !esOpcional && !authToken.startsWith('local-')){
     cerrarSesion('Tu sesión expiró. Inicia sesión nuevamente.');
     throw new Error('Sesión expirada');
   }
@@ -759,7 +654,8 @@ async function iniciarSesion(e) {
     }
 
     // 4. VALIDAR INFORMACIÓN RECIBIDA
-    if (!data.token || !data.usuario) {
+    const userObj = data.usuario || data.user;
+    if (!data.token || !userObj) {
       throw new Error('Respuesta inválida del servidor');
     }
 
@@ -768,11 +664,11 @@ async function iniciarSesion(e) {
 
     // 6. GUARDAR INFORMACIÓN DEL USUARIO
     currentUser = {
-      _id: data.usuario.id,
-      nombre: data.usuario.nombre,
-      usuario: data.usuario.usuario,
-      rol: data.usuario.rol,
-      activo: true
+      _id: userObj.id || userObj._id,
+      nombre: userObj.nombre,
+      usuario: userObj.usuario,
+      rol: userObj.rol || 'usuario',
+      activo: userObj.activo !== false
     };
 
     // 7. GUARDAR SESIÓN
@@ -849,8 +745,15 @@ async function verificarSesion(){
       const res = await apiFetch('/auth/me');
       if(res.ok){
         const data = await res.json();
-        if(data.user){
-          currentUser = data.user;
+        const u = data.usuario || data.user;
+        if(u){
+          currentUser = {
+            _id: u.id || u._id,
+            nombre: u.nombre,
+            usuario: u.usuario,
+            rol: u.rol || 'usuario',
+            activo: u.activo !== false
+          };
           localStorage.setItem('pg_user', JSON.stringify(currentUser));
           aplicarPermisosRol();
         }
@@ -871,20 +774,32 @@ async function cargarVentas(){
   try{
     const res = await apiFetch('/ventas');
     if(!res.ok) throw new Error("Error al cargar las ventas");
-    ventas = await res.json();
+    const raw = await res.json();
+    ventas = extraerLista(raw, ['ventas']);
   }catch(e){console.error(e);ventas=[];}
   try{
     const r2 = await apiFetch('/premium');
-    prem = r2.ok ? await r2.json() : [];
+    const raw2 = r2.ok ? await r2.json() : [];
+    prem = extraerLista(raw2, ['premium', 'ventas']);
   }catch(e){console.error(e);prem=[];}
 }
 async function cargarLotes(){
   try{
     const res = await apiFetch('/lotes');
     if(!res.ok) throw new Error("Error al cargar los lotes");
-    lotes = await res.json();
+    const raw = await res.json();
+    lotes = extraerLista(raw, ['lotes']);
     if(lotes.length && typeof lotes[0]==="object") lotes = lotes.map(l=>l.nombre);
   }catch(e){console.error(e);lotes=[];}
+}
+function extraerLista(raw, keys = []){
+  if(Array.isArray(raw)) return raw;
+  if(raw && typeof raw === 'object'){
+    for(const k of [...keys, 'data', 'items', 'results']){
+      if(Array.isArray(raw[k])) return raw[k];
+    }
+  }
+  return [];
 }
 function debeUsarRespaldoLocal(res, err){
   if(authToken.startsWith('local-')) return true;
@@ -896,25 +811,38 @@ function debeUsarRespaldoLocal(res, err){
   return false;
 }
 async function cargarCaja(){
+  const localMovs = getLocalCaja().map(m => ({...m, _esLocal: true}));
   try{
     const res = await apiFetch('/caja');
-    if(debeUsarRespaldoLocal(res)){ cajaMovs = getLocalCaja(); return; }
-    if(!res.ok) throw new Error("Error al cargar movimientos de caja");
-    cajaMovs = await res.json();
+    if(debeUsarRespaldoLocal(res)){
+      cajaMovs = localMovs;
+      return;
+    }
+    if(!res.ok){
+      console.warn('GET /caja respondió', res.status);
+      cajaMovs = localMovs;
+      return;
+    }
+    const raw = await res.json();
+    const serverMovs = extraerLista(raw, ['movimientos', 'caja', 'gastos']);
+    cajaMovs = [...serverMovs, ...localMovs];
   }catch(e){
-    if(debeUsarRespaldoLocal(null, e)){ cajaMovs = getLocalCaja(); return; }
-    console.error(e);cajaMovs=[];
+    console.error('Error cargando caja:', e);
+    cajaMovs = localMovs;
   }
 }
 async function cargarNotas(){
+  const localNotas = getLocalNotas().map(n => ({...n, _esLocal: true}));
   try{
     const res = await apiFetch('/notas');
-    if(debeUsarRespaldoLocal(res)){ notasLista = getLocalNotas(); return; }
-    if(!res.ok) throw new Error("Error al cargar notas");
-    notasLista = await res.json();
+    if(debeUsarRespaldoLocal(res)){ notasLista = localNotas; return; }
+    if(!res.ok){ notasLista = localNotas; return; }
+    const raw = await res.json();
+    const serverNotas = extraerLista(raw, ['notas']);
+    notasLista = [...serverNotas, ...localNotas];
   }catch(e){
-    if(debeUsarRespaldoLocal(null, e)){ notasLista = getLocalNotas(); return; }
-    console.error(e);notasLista=[];
+    console.error('Error cargando notas:', e);
+    notasLista = localNotas;
   }
 }
 async function cargarUsuarios(){
@@ -923,7 +851,8 @@ async function cargarUsuarios(){
     const res = await apiFetch('/usuarios');
     if(debeUsarRespaldoLocal(res)){ usuariosLista = getLocalUsers(); return; }
     if(!res.ok) throw new Error("Error al cargar usuarios");
-    usuariosLista = await res.json();
+    const raw = await res.json();
+    usuariosLista = extraerLista(raw, ['usuarios', 'users']);
   }catch(e){
     if(debeUsarRespaldoLocal(null, e)){ usuariosLista = getLocalUsers(); return; }
     console.error(e);usuariosLista=[];
@@ -1475,7 +1404,8 @@ async function guardarMovimiento(){
   };
 
   try{
-    let usoLocal = authToken.startsWith('local-');
+    const esMovLocal = editMovId && String(editMovId).startsWith('local-mov-');
+    let usoLocal = authToken.startsWith('local-') || esMovLocal;
     if(!usoLocal){
       try{
         const path = editMovId ? `/caja/${editMovId}` : '/caja';
@@ -1484,7 +1414,7 @@ async function guardarMovimiento(){
           usoLocal = true;
         } else {
           const data = await res.json().catch(() => ({}));
-          if(!res.ok) throw new Error(data.error || 'Error al guardar el movimiento');
+          if(!res.ok) throw new Error(data.error || data.mensaje || 'Error al guardar el movimiento');
         }
       }catch(netErr){
         if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
@@ -1514,10 +1444,55 @@ async function guardarMovimiento(){
   }
 }
 
+async function sincronizarCajaLocal(){
+  const localMovs = getLocalCaja();
+  if(!localMovs.length) return;
+  const btn = document.getElementById('btnSyncCaja');
+  const msg = document.getElementById('msgConsumo');
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Subiendo...'; }
+  const pendientes = [];
+  let subidos = 0;
+  for(const m of localMovs){
+    try{
+      const payload = {
+        tipo: m.tipo || 'gasto',
+        concepto: m.concepto,
+        categoria: m.categoria || 'Otros',
+        monto: Number(m.monto) || 0,
+        metodo: m.metodo || 'Efectivo',
+        fecha: (m.fecha || '').slice(0, 10) || hoyISO(),
+        usuarioNombre: m.usuarioNombre || (currentUser ? (currentUser.nombre || currentUser.usuario) : '')
+      };
+      const res = await apiFetch('/caja', {method: 'POST', body: JSON.stringify(payload)});
+      if(res.ok){ subidos++; }
+      else { pendientes.push(m); }
+    }catch{
+      pendientes.push(m);
+    }
+  }
+  saveLocalCaja(pendientes);
+  await cargarCaja();
+  renderConsumo();
+  if(btn){ btn.disabled = false; btn.textContent = '☁️ Subir al servidor'; }
+  if(msg){
+    if(subidos > 0 && pendientes.length === 0){
+      msg.style.color = '#16a34a';
+      msg.textContent = `✅ Se sincronizaron ${subidos} movimiento(s) al servidor.`;
+    } else if(subidos > 0){
+      msg.style.color = '#b45309';
+      msg.textContent = `⚠️ Se subieron ${subidos}, quedaron ${pendientes.length} locales.`;
+    } else {
+      msg.style.color = '#dc2626';
+      msg.textContent = '⚠️ El servidor aún no tiene disponible /api/caja; tus datos siguen guardados en este navegador.';
+    }
+    setTimeout(() => msg.textContent = '', 4500);
+  }
+}
+
 async function eliminarMovimiento(id){
   if(!confirm('¿Eliminar este movimiento de dinero?')) return;
   try{
-    let usoLocal = authToken.startsWith('local-');
+    let usoLocal = authToken.startsWith('local-') || String(id).startsWith('local-mov-');
     if(!usoLocal){
       try{
         const res = await apiFetch(`/caja/${id}`, {method: 'DELETE'});
@@ -1554,6 +1529,18 @@ function buscarConsumo(q){
 function renderConsumo(){
   const fechaEl = document.getElementById('c_fecha');
   if(fechaEl && !fechaEl.value) fechaEl.value = hoyISO();
+
+  const localMovs = getLocalCaja();
+  const bannerLocal = document.getElementById('cajaLocalBanner');
+  if(bannerLocal){
+    if(localMovs.length > 0){
+      document.getElementById('cajaLocalTexto').textContent =
+        `📦 Tienes ${localMovs.length} movimiento(s) guardado(s) localmente en este navegador.`;
+      bannerLocal.classList.add('show');
+    } else {
+      bannerLocal.classList.remove('show');
+    }
+  }
 
   const totalIngresos = cajaMovs.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + (Number(m.monto) || 0), 0);
   const totalGastos = cajaMovs.filter(m => m.tipo === 'gasto').reduce((a, m) => a + (Number(m.monto) || 0), 0);
@@ -1908,7 +1895,7 @@ async function guardarNota(){
   };
 
   try{
-    let usoLocal = authToken.startsWith('local-');
+    let usoLocal = authToken.startsWith('local-') || String(editNotaId || '').startsWith('local-nota-');
     if(!usoLocal){
       try{
         const path = editNotaId ? `/notas/${editNotaId}` : '/notas';
@@ -1951,7 +1938,7 @@ async function marcarNotaRegistrada(id){
   const n = notasLista.find(x => x._id === id);
   if(!n) return;
   try{
-    let usoLocal = authToken.startsWith('local-');
+    let usoLocal = authToken.startsWith('local-') || String(id).startsWith('local-nota-');
     if(!usoLocal){
       try{
         const res = await apiFetch(`/notas/${id}`, {method: 'PUT', body: JSON.stringify({...n, estado: 'Registrada'})});
@@ -1980,7 +1967,7 @@ async function toggleEstadoNota(id){
   if(!n) return;
   const nuevoEstado = n.estado === 'Registrada' ? 'Pendiente' : 'Registrada';
   try{
-    let usoLocal = authToken.startsWith('local-');
+    let usoLocal = authToken.startsWith('local-') || String(id).startsWith('local-nota-');
     if(!usoLocal){
       try{
         const res = await apiFetch(`/notas/${id}`, {method: 'PUT', body: JSON.stringify({...n, estado: nuevoEstado})});
@@ -2007,7 +1994,7 @@ async function toggleEstadoNota(id){
 async function eliminarNota(id){
   if(!confirm('¿Eliminar esta nota de pedido?')) return;
   try{
-    let usoLocal = authToken.startsWith('local-');
+    let usoLocal = authToken.startsWith('local-') || String(id).startsWith('local-nota-');
     if(!usoLocal){
       try{
         const res = await apiFetch(`/notas/${id}`, {method: 'DELETE'});
