@@ -1,5 +1,5 @@
 // ===== SERVICE WORKER - Perfumes Granja PWA =====
-const CACHE_NAME = 'perfumes-granja-v4';
+const CACHE_NAME = 'perfumes-granja-v5';
 const API_BASE = 'https://administracion-lociones-back.vercel.app/api';
 
 // Archivos del app shell que se cachean al instalar

@@ -68,6 +68,7 @@
 <div class="tabs">
   <div class="tab active" data-page="dashboard" onclick="showPage('dashboard')">📊 Dashboard</div>
   <div class="tab" data-page="ventas" onclick="showPage('ventas')">➕ Registrar</div>
+  <div class="tab" data-page="notas" onclick="showPage('notas')">📝 Notas</div>
   <div class="tab" data-page="historial" onclick="showPage('historial')">📋 Historial</div>
   <div class="tab" data-page="cartera" onclick="showPage('cartera')">💰 Cartera</div>
   <div class="tab" data-page="lotes" onclick="showPage('lotes')">📦 Lotes</div>
@@ -92,6 +93,10 @@
 <div id="page-ventas" class="page">
   <div class="form-box">
     <h2>➕ Registrar Nueva Venta</h2>
+    <div id="notaPendienteBanner" class="nota-banner">
+      <span id="notaPendienteTexto"></span>
+      <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#1e40af;" onclick="desvincularNotaVenta()">✕ Cancelar vínculo</button>
+    </div>
     <div class="form-grid">
       <div class="field"><label>Cliente</label><input type="text" id="f_cliente" placeholder="Nombre del cliente" list="clientesList"><datalist id="clientesList"></datalist></div>
       <div class="field"><label>Lote</label><select id="f_lote"><option value="">-- Seleccionar Lote --</option></select></div>
@@ -180,6 +185,10 @@
   <div class="cards" id="premCards"></div>
   <div class="form-box">
     <h2>💎 Registrar Loción 1.1</h2>
+    <div id="notaPremPendienteBanner" class="nota-banner">
+      <span id="notaPremPendienteTexto"></span>
+      <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#1e40af;" onclick="desvincularNotaPrem()">✕ Cancelar vínculo</button>
+    </div>
     <div class="form-grid">
       <div class="field"><label>Cliente</label><input type="text" id="x_cliente" list="clientesList" placeholder="Nombre"></div>
       <div class="field"><label>Loción 1.1</label><input type="text" id="x_locion" placeholder="Ej: Creed Aventus"></div>
@@ -188,7 +197,7 @@
       <div class="field"><label>Precio de venta</label><input type="text" id="x_precio" data-precio oninput="fmtInput(this)" placeholder="0"></div>
       <div class="field"><label>Estado</label><select id="x_estado"><option value="Pago">✅ Pago</option><option value="Debe">🔴 Debe</option></select></div>
       <div class="field"><label>Cuánto debe</label><input type="text" id="x_cuanto" data-precio oninput="fmtInput(this)" placeholder="0"></div>
-      <div class="field"><label>Método</label><select id="x_metodo"><option>Efectivo</option><option>Nequi</option><option>Transferencia</option><option>Banco</option></select></div>
+      <div class="field"><label>Método</label><select id="x_metodo" onchange="onMetodoPremChange()"><option>Efectivo</option><option>Nequi</option><option>Transferencia</option><option>Banco</option><option value="Consumo mío">Consumo mío</option></select></div>
       <div class="field" style="align-self:flex-end;display:flex;flex-direction:row;gap:8px;"><button class="btn btn-primary" id="x_btn" onclick="addPrem()">✅ Guardar</button><button class="btn btn-sm" id="x_cancel" style="display:none;background:#e2e8f0;color:#4a5568;" onclick="cancelarEditPrem()">Cancelar</button></div>
     </div>
   </div>
@@ -198,6 +207,74 @@
       <table>
         <thead><tr><th>Cliente</th><th>Loción</th><th>Cant.</th><th>Costo</th><th>Precio</th><th>Total</th><th>Ganancia</th><th>Estado</th><th>Debe</th><th>Método</th><th>Acciones</th></tr></thead>
         <tbody id="premTabla"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- NOTAS / PEDIDOS PENDIENTES -->
+<div id="page-notas" class="page">
+  <div class="cards" id="notasCards"></div>
+
+  <div class="form-box">
+    <h2 id="n_formTitle">📝 Anotar Pedido de Loción</h2>
+    <div class="form-grid">
+      <div class="field">
+        <label>Cliente</label>
+        <input type="text" id="n_cliente" list="clientesList" placeholder="Nombre de quien pide">
+      </div>
+      <div class="field">
+        <label>Cantidad</label>
+        <input type="number" id="n_cantidad" min="1" value="1">
+      </div>
+      <div class="field" style="grid-column:span 2">
+        <label>Loción solicitada</label>
+        <div class="genero-toggle">
+          <button type="button" class="genero-btn active" id="n_g_cab" onclick="setGeneroNota('caballero',this)">🧔 Caballero</button>
+          <button type="button" class="genero-btn" id="n_g_dam" onclick="setGeneroNota('dama',this)">👱‍♀️ Dama</button>
+          <button type="button" class="genero-btn" id="n_g_prem" onclick="setGeneroNota('premium',this)">💎 1.1 / Otra</button>
+        </div>
+        <select id="n_locion" style="font-size:14px;"></select>
+        <input type="text" id="n_locion_custom" placeholder="Ej: Creed Aventus 1.1 o loción personalizada" style="display:none;margin-top:6px;">
+      </div>
+      <div class="field" style="grid-column:span 2">
+        <label>Nota / Detalle (opcional)</label>
+        <input type="text" id="n_detalle" placeholder="Ej: Para el viernes, traer bolsa, paga por Nequi...">
+      </div>
+      <div class="field" style="align-self:flex-end;display:flex;flex-direction:row;gap:8px;">
+        <button type="button" class="btn btn-primary" id="n_btnGuardar" onclick="guardarNota()">📝 Anotar Pedido</button>
+        <button type="button" class="btn btn-sm" id="n_btnCancelar" style="display:none;background:#e2e8f0;color:#4a5568;" onclick="limpiarNota()">Cancelar</button>
+      </div>
+    </div>
+    <div id="msgNota" style="margin-top:12px;font-weight:600;"></div>
+  </div>
+
+  <div class="cartera-filter">
+    <button class="filter-btn active" onclick="filtrarNotas('todos',this)">Todos</button>
+    <button class="filter-btn" onclick="filtrarNotas('Pendiente',this)">⏳ Pendientes</button>
+    <button class="filter-btn" onclick="filtrarNotas('Registrada',this)">✅ Ya Registradas</button>
+  </div>
+
+  <div class="table-box">
+    <div class="table-header">
+      <h2>📝 Lista de Lociones Pedidas</h2>
+      <input class="search-box" placeholder="🔍 Buscar cliente o loción..." oninput="buscarNotas(this.value)">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Loción</th>
+            <th>Cant.</th>
+            <th>Nota / Detalle</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="notasTabla"></tbody>
       </table>
     </div>
   </div>
@@ -225,13 +302,11 @@
       <div class="field">
         <label>Categoría</label>
         <select id="c_categoria">
-          <option value="Personal">Personal</option>
-          <option value="Insumos">Insumos / Mercancía</option>
-          <option value="Transporte">Transporte / Domicilio</option>
-          <option value="Alimentación">Alimentación</option>
-          <option value="Servicios">Servicios</option>
-          <option value="Base / Recarga">Base / Recarga</option>
-          <option value="Otro">Otro</option>
+          <option value="Venta de lociones">Venta de lociones</option>
+          <option value="Insumos" selected>Insumos</option>
+          <option value="Personal" selected>Personal</option>
+          <option value="Reinversión">Reinversión</option>
+          <option value="Otros">Otros</option>
         </select>
       </div>
       <div class="field">
@@ -441,6 +516,15 @@ function getLocalCaja(){
 function saveLocalCaja(list){
   localStorage.setItem('pg_local_caja', JSON.stringify(list));
 }
+function getLocalNotas(){
+  try{
+    const parsed = JSON.parse(localStorage.getItem('pg_local_notas') || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  }catch{ return []; }
+}
+function saveLocalNotas(list){
+  localStorage.setItem('pg_local_notas', JSON.stringify(list));
+}
 
 let authToken = localStorage.getItem('pg_token') || '';
 let currentUser = null;
@@ -450,11 +534,14 @@ let ventas = [];
 let prem = [];
 let lotes = [];
 let cajaMovs = [];
+let notasLista = [];
 let usuariosLista = [];
 let editIdx = null;
 let pagoIdx = null;
 let filtroCartera = 'todos';
 let generoActual = 'caballero';
+let notaVinculadaVentaId = null;
+let notaVinculadaPremId = null;
 
 function esc(str){
   return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -594,7 +681,10 @@ function cerrarSesion(mensaje = ''){
   prem = [];
   lotes = [];
   cajaMovs = [];
+  notasLista = [];
   usuariosLista = [];
+  notaVinculadaVentaId = null;
+  notaVinculadaPremId = null;
   mostrarLogin(mensaje);
 }
 
@@ -666,6 +756,17 @@ async function cargarCaja(){
     console.error(e);cajaMovs=[];
   }
 }
+async function cargarNotas(){
+  try{
+    const res = await apiFetch('/notas');
+    if(debeUsarRespaldoLocal(res)){ notasLista = getLocalNotas(); return; }
+    if(!res.ok) throw new Error("Error al cargar notas");
+    notasLista = await res.json();
+  }catch(e){
+    if(debeUsarRespaldoLocal(null, e)){ notasLista = getLocalNotas(); return; }
+    console.error(e);notasLista=[];
+  }
+}
 async function cargarUsuarios(){
   if(!currentUser || currentUser.rol !== 'admin'){ usuariosLista = []; return; }
   try{
@@ -679,7 +780,7 @@ async function cargarUsuarios(){
   }
 }
 async function cargarDatos(){
-  await Promise.all([cargarLotes(), cargarVentas(), cargarCaja(), cargarUsuarios()]);
+  await Promise.all([cargarLotes(), cargarVentas(), cargarCaja(), cargarNotas(), cargarUsuarios()]);
   renderAll();
 }
 
@@ -745,6 +846,10 @@ async function registrarVenta(){
   try{
     const res = await apiFetch('/ventas',{method:"POST",body:JSON.stringify(venta)});
     if(!res.ok) throw new Error("Error al registrar la venta");
+    if(notaVinculadaVentaId){
+      await marcarNotaRegistrada(notaVinculadaVentaId);
+      desvincularNotaVenta();
+    }
     await cargarVentas();
     ['f_cliente','f_cuanto'].forEach(id=>document.getElementById(id).value='');
     document.getElementById('f_cantidad').value='1';
@@ -781,9 +886,13 @@ function renderAll(){
   llenarLotesSelect(document.getElementById('f_lote'));
   llenarLotesSelect(document.getElementById('m_lote'));
   llenarLocionSelect(document.getElementById('f_locion'), generoActual==='caballero'?LOCIONES_CABALLERO:LOCIONES_DAMA);
-  const clientes = [...new Set([...ventas,...prem].map(v=>v.cliente))];
-  document.getElementById('clientesList').innerHTML = clientes.map(c=>`<option value="${c}">`).join('');
-  renderDashboard();renderHistorial();renderCartera();renderLotes();renderPrem();renderConsumo();renderUsuarios();
+  const notaLocActual = document.getElementById('n_locion').value;
+  if(generoNotaActual !== 'premium'){
+    llenarLocionSelect(document.getElementById('n_locion'), generoNotaActual==='caballero'?LOCIONES_CABALLERO:LOCIONES_DAMA, notaLocActual);
+  }
+  const clientes = [...new Set([...ventas,...prem,...notasLista].map(v=>v.cliente).filter(Boolean))];
+  document.getElementById('clientesList').innerHTML = clientes.map(c=>`<option value="${esc(c)}">`).join('');
+  renderDashboard();renderHistorial();renderCartera();renderLotes();renderPrem();renderConsumo();renderNotas();renderUsuarios();
 }
 
 function renderDashboard(){
@@ -855,10 +964,30 @@ function renderLotes(){
 
 /* ===== LOCIONES 1.1 ===== */
 let editPrem = null;
+function esConsumoMioPrem(v){
+  const m = (v && v.metodo ? String(v.metodo) : '').toLowerCase();
+  return m.includes('consum');
+}
+function onMetodoPremChange(){
+  const esConsumo = esConsumoMioPrem({metodo: document.getElementById('x_metodo').value});
+  const precioEl = document.getElementById('x_precio');
+  const estadoEl = document.getElementById('x_estado');
+  const cuantoEl = document.getElementById('x_cuanto');
+  precioEl.disabled = esConsumo;
+  estadoEl.disabled = esConsumo;
+  cuantoEl.disabled = esConsumo;
+  if(esConsumo){
+    precioEl.value = '';
+    estadoEl.value = 'Pago';
+    cuantoEl.value = '';
+  }
+}
 function limpiarPrem(){
   ['x_cliente','x_locion','x_costo','x_precio','x_cuanto'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('x_cantidad').value='1';
   document.getElementById('x_estado').value='Pago';
+  document.getElementById('x_metodo').value='Efectivo';
+  onMetodoPremChange();
   editPrem = null;
   document.getElementById('x_btn').textContent='✅ Guardar';
   document.getElementById('x_cancel').style.display='none';
@@ -874,21 +1003,33 @@ function editarPrem(id){
   setPV('x_precio',v.precio);
   document.getElementById('x_estado').value = v.estado;
   setPV('x_cuanto', v.estado==='Debe'?v.cuanto:0);
-  document.getElementById('x_metodo').value = v.metodo;
+  document.getElementById('x_metodo').value = esConsumoMioPrem(v) ? 'Consumo mío' : v.metodo;
+  onMetodoPremChange();
   document.getElementById('x_btn').textContent='💾 Actualizar';
   document.getElementById('x_cancel').style.display='inline-block';
   window.scrollTo({top:0,behavior:'smooth'});
 }
 async function addPrem(){
   const g = id=>document.getElementById(id).value.trim();
-  if(!g('x_cliente')||!g('x_locion')){alert('Cliente y loción son obligatorios');return;}
-  const cantidad = Number(g('x_cantidad'))||1, costo = getP('x_costo'), precio = getP('x_precio');
-  const total = cantidad*precio, estado = g('x_estado');
-  const venta = {cliente:g('x_cliente'),locion:g('x_locion'),cantidad,costo,precio,total,estado,cuanto:estado==='Debe'?(getP('x_cuanto')||total):total,metodo:g('x_metodo')};
+  const metodo = g('x_metodo');
+  const esConsumo = esConsumoMioPrem({metodo});
+  const cliente = g('x_cliente') || (esConsumo ? 'Consumo mío' : '');
+  if(!cliente||!g('x_locion')){alert('Cliente y loción son obligatorios');return;}
+  const cantidad = Number(g('x_cantidad'))||1;
+  const costo = getP('x_costo');
+  const precio = esConsumo ? 0 : getP('x_precio');
+  const total = esConsumo ? 0 : cantidad*precio;
+  const estado = esConsumo ? 'Pago' : g('x_estado');
+  const cuanto = esConsumo ? 0 : (estado==='Debe'?(getP('x_cuanto')||total):total);
+  const venta = {cliente,locion:g('x_locion'),cantidad,costo,precio,total,estado,cuanto,metodo};
   try{
     const path = editPrem ? `/premium/${editPrem}` : `/premium`;
     const res = await apiFetch(path,{method:editPrem?"PUT":"POST",body:JSON.stringify(venta)});
     if(!res.ok) throw new Error();
+    if(!editPrem && notaVinculadaPremId){
+      await marcarNotaRegistrada(notaVinculadaPremId);
+      desvincularNotaPrem();
+    }
     await cargarVentas();
     limpiarPrem();
     renderAll();
@@ -911,16 +1052,29 @@ async function delPrem(id){
   }catch(e){alert('Error al eliminar');}
 }
 function renderPrem(){
-  const t = prem.reduce((a,v)=>a+v.total,0);
-  const gan = prem.reduce((a,v)=>a+v.total-v.costo*v.cantidad,0);
-  const deb = prem.filter(v=>v.estado==='Debe').reduce((a,v)=>a+v.cuanto,0);
+  const premVendidas = prem.filter(v => !esConsumoMioPrem(v));
+  const t = premVendidas.reduce((a,v)=>a+v.total,0);
+  const gan = premVendidas.reduce((a,v)=>a+v.total-v.costo*v.cantidad,0);
+  const deb = premVendidas.filter(v=>v.estado==='Debe').reduce((a,v)=>a+v.cuanto,0);
   const un = prem.reduce((a,v)=>a+v.cantidad,0);
   document.getElementById('premCards').innerHTML = `
     <div class="card blue"><div class="label">Total vendido</div><div class="value">${fmt(t)}</div></div>
     <div class="card green"><div class="label">Ganancia</div><div class="value">${fmt(gan)}</div></div>
     <div class="card red"><div class="label">Por cobrar</div><div class="value">${fmt(deb)}</div></div>
     <div class="card"><div class="label">Unidades</div><div class="value">${un}</div></div>`;
-  document.getElementById('premTabla').innerHTML = prem.map(v=>`<tr><td><strong>${v.cliente}</strong></td><td>${v.locion}</td><td>${v.cantidad}</td><td>${fmt(v.costo)}</td><td>${fmt(v.precio)}</td><td><strong>${fmt(v.total)}</strong></td><td style="color:#7c3aed;font-weight:700">${fmt(v.total-v.costo*v.cantidad)}</td><td><span class="badge ${v.estado.toLowerCase()}">${v.estado==='Pago'?'✅ Pago':'🔴 Debe'}</span></td><td>${v.estado==='Debe'?fmt(v.cuanto):'-'}</td><td>${v.metodo}</td><td>${v.estado==='Debe'?`<button class="btn btn-success btn-sm" onclick="pagoPrem('${v._id}')">💵 Pagó</button> `:''}<button class="btn btn-primary btn-sm" onclick="editarPrem('${v._id}')">✏️</button> <button class="btn btn-danger btn-sm" onclick="delPrem('${v._id}')">🗑️</button></td></tr>`).join('')
+  document.getElementById('premTabla').innerHTML = prem.map(v=>{
+    const esConsumo = esConsumoMioPrem(v);
+    const precioTxt = esConsumo ? fmt(0) : fmt(v.precio);
+    const totalTxt = esConsumo ? fmt(0) : fmt(v.total);
+    const ganVal = esConsumo ? 0 : (v.total - v.costo * v.cantidad);
+    const ganStyle = esConsumo ? 'color:#64748b;font-weight:600' : 'color:#7c3aed;font-weight:700';
+    const estadoBadge = esConsumo
+      ? '<span class="badge inactivo">🧴 Consumo mío</span>'
+      : `<span class="badge ${v.estado.toLowerCase()}">${v.estado==='Pago'?'✅ Pago':'🔴 Debe'}</span>`;
+    const debeTxt = (!esConsumo && v.estado==='Debe') ? fmt(v.cuanto) : '-';
+    const pagoBtn = (!esConsumo && v.estado==='Debe') ? `<button class="btn btn-success btn-sm" onclick="pagoPrem('${v._id}')">💵 Pagó</button> ` : '';
+    return `<tr><td><strong>${esc(v.cliente)}</strong></td><td>${esc(v.locion)}</td><td>${v.cantidad}</td><td>${fmt(v.costo)}</td><td>${precioTxt}</td><td><strong>${totalTxt}</strong></td><td style="${ganStyle}">${fmt(ganVal)}</td><td>${estadoBadge}</td><td>${debeTxt}</td><td>${esc(v.metodo)}</td><td>${pagoBtn}<button class="btn btn-primary btn-sm" onclick="editarPrem('${v._id}')">✏️</button> <button class="btn btn-danger btn-sm" onclick="delPrem('${v._id}')">🗑️</button></td></tr>`;
+  }).join('')
     || '<tr><td colspan="11" style="text-align:center;padding:30px;color:#a0aec0;">Sin ventas aún</td></tr>';
 }
 
@@ -1107,12 +1261,12 @@ function setTipoMov(tipo){
   btnI.classList.toggle('active-ingreso', tipo === 'ingreso');
   if(tipo === 'ingreso'){
     lbl.textContent = 'Origen / Descripción del dinero que ingresa';
-    document.getElementById('c_concepto').placeholder = 'Ej: Base inicial $100.000, recarga de caja...';
-    cat.value = 'Base / Recarga';
+    document.getElementById('c_concepto').placeholder = 'Ej: Base inicial $100.000, venta de lociones...';
+    cat.value = 'Venta de lociones';
   } else {
     lbl.textContent = '¿En qué te lo vas a gastar / gastaste?';
-    document.getElementById('c_concepto').placeholder = 'Ej: Domicilio, bolsas, almuerzo, pago proveedor...';
-    if(cat.value === 'Base / Recarga') cat.value = 'Personal';
+    document.getElementById('c_concepto').placeholder = 'Ej: Domicilio, bolsas, personal, insumos, reinversión...';
+    if(cat.value === 'Venta de lociones') cat.value = 'Insumos';
   }
 }
 
@@ -1135,7 +1289,9 @@ function editarMovimiento(id){
   setTipoMov(m.tipo || 'gasto');
   document.getElementById('c_concepto').value = m.concepto || '';
   setPV('c_monto', m.monto || 0);
-  document.getElementById('c_categoria').value = m.categoria || 'Personal';
+  const catSel = document.getElementById('c_categoria');
+  const existeCat = [...catSel.options].some(o => o.value === m.categoria);
+  catSel.value = existeCat ? m.categoria : 'Otros';
   document.getElementById('c_metodo').value = m.metodo || 'Efectivo';
   document.getElementById('c_fecha').value = (m.fecha || '').slice(0, 10) || hoyISO();
   document.getElementById('c_formTitle').textContent = '✏️ Editar Movimiento';
@@ -1517,6 +1673,321 @@ function renderUsuarios(){
       </td>
     </tr>`;
   }).join('') || '<tr><td colspan="5" style="text-align:center;padding:30px;color:#a0aec0;">Sin usuarios registrados</td></tr>';
+}
+
+/* ===== NOTAS / PEDIDOS PENDIENTES ===== */
+let generoNotaActual = 'caballero';
+let editNotaId = null;
+let filtroNotasEstado = 'todos';
+let busquedaNotas = '';
+
+function setGeneroNota(tipo, btn){
+  generoNotaActual = tipo;
+  ['n_g_cab','n_g_dam','n_g_prem'].forEach(id => document.getElementById(id).classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const sel = document.getElementById('n_locion');
+  const custom = document.getElementById('n_locion_custom');
+  if(tipo === 'premium'){
+    sel.style.display = 'none';
+    custom.style.display = 'block';
+  } else {
+    sel.style.display = 'block';
+    custom.style.display = 'none';
+    llenarLocionSelect(sel, tipo === 'caballero' ? LOCIONES_CABALLERO : LOCIONES_DAMA);
+  }
+}
+
+function limpiarNota(){
+  editNotaId = null;
+  document.getElementById('n_cliente').value = '';
+  document.getElementById('n_cantidad').value = '1';
+  document.getElementById('n_locion_custom').value = '';
+  document.getElementById('n_detalle').value = '';
+  setGeneroNota('caballero', document.getElementById('n_g_cab'));
+  document.getElementById('n_formTitle').textContent = '📝 Anotar Pedido de Loción';
+  document.getElementById('n_btnGuardar').textContent = '📝 Anotar Pedido';
+  document.getElementById('n_btnCancelar').style.display = 'none';
+}
+
+function editarNota(id){
+  const n = notasLista.find(x => x._id === id);
+  if(!n) return;
+  editNotaId = id;
+  document.getElementById('n_cliente').value = n.cliente || '';
+  document.getElementById('n_cantidad').value = n.cantidad || 1;
+  document.getElementById('n_detalle').value = n.detalle || '';
+  const tipo = n.tipoGenero || (LOCIONES_CABALLERO.includes(n.locion) ? 'caballero' : (LOCIONES_DAMA.includes(n.locion) ? 'dama' : 'premium'));
+  const btnId = tipo === 'caballero' ? 'n_g_cab' : (tipo === 'dama' ? 'n_g_dam' : 'n_g_prem');
+  setGeneroNota(tipo, document.getElementById(btnId));
+  if(tipo === 'premium'){
+    document.getElementById('n_locion_custom').value = n.locion || '';
+  } else {
+    document.getElementById('n_locion').value = n.locion || '';
+  }
+  document.getElementById('n_formTitle').textContent = '✏️ Editar Nota de Pedido';
+  document.getElementById('n_btnGuardar').textContent = '💾 Actualizar';
+  document.getElementById('n_btnCancelar').style.display = 'inline-block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+async function guardarNota(){
+  const cliente = document.getElementById('n_cliente').value.trim();
+  const cantidad = Number(document.getElementById('n_cantidad').value) || 1;
+  const locion = generoNotaActual === 'premium'
+    ? document.getElementById('n_locion_custom').value.trim()
+    : document.getElementById('n_locion').value.trim();
+  const detalle = document.getElementById('n_detalle').value.trim();
+  const msg = document.getElementById('msgNota');
+
+  if(!cliente || !locion){
+    msg.style.color = '#dc2626';
+    msg.textContent = '⚠️ Cliente y loción son obligatorios.';
+    return;
+  }
+
+  const existente = editNotaId ? notasLista.find(x => x._id === editNotaId) : null;
+  const payload = {
+    cliente,
+    tipoGenero: generoNotaActual,
+    locion,
+    cantidad,
+    detalle,
+    estado: existente ? (existente.estado || 'Pendiente') : 'Pendiente',
+    fecha: existente ? (existente.fecha || hoyISO()) : hoyISO(),
+    usuarioNombre: currentUser ? (currentUser.nombre || currentUser.usuario) : ''
+  };
+
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const path = editNotaId ? `/notas/${editNotaId}` : '/notas';
+        const res = await apiFetch(path, {method: editNotaId ? 'PUT' : 'POST', body: JSON.stringify(payload)});
+        if(debeUsarRespaldoLocal(res)){
+          usoLocal = true;
+        } else {
+          const data = await res.json().catch(() => ({}));
+          if(!res.ok) throw new Error(data.error || 'Error al guardar la nota');
+        }
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      const lista = getLocalNotas();
+      if(editNotaId){
+        const idx = lista.findIndex(x => x._id === editNotaId);
+        if(idx !== -1) lista[idx] = {...lista[idx], ...payload};
+      } else {
+        lista.push({...payload, _id: 'local-nota-' + Date.now(), createdAt: new Date().toISOString()});
+      }
+      saveLocalNotas(lista);
+    }
+    await cargarNotas();
+    limpiarNota();
+    renderNotas();
+    msg.style.color = '#16a34a';
+    msg.textContent = '✅ Pedido anotado correctamente.';
+    setTimeout(() => msg.textContent = '', 3000);
+  }catch(e){
+    console.error(e);
+    msg.style.color = '#dc2626';
+    msg.textContent = '❌ ' + (e.message || 'No se pudo guardar la nota.');
+  }
+}
+
+async function marcarNotaRegistrada(id){
+  const n = notasLista.find(x => x._id === id);
+  if(!n) return;
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const res = await apiFetch(`/notas/${id}`, {method: 'PUT', body: JSON.stringify({...n, estado: 'Registrada'})});
+        if(debeUsarRespaldoLocal(res)) usoLocal = true;
+        else if(!res.ok) throw new Error();
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      const lista = getLocalNotas();
+      const idx = lista.findIndex(x => x._id === id);
+      if(idx !== -1) lista[idx].estado = 'Registrada';
+      saveLocalNotas(lista);
+    }
+    await cargarNotas();
+    renderNotas();
+  }catch(e){
+    console.error('No se pudo actualizar estado de la nota:', e);
+  }
+}
+
+async function toggleEstadoNota(id){
+  const n = notasLista.find(x => x._id === id);
+  if(!n) return;
+  const nuevoEstado = n.estado === 'Registrada' ? 'Pendiente' : 'Registrada';
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const res = await apiFetch(`/notas/${id}`, {method: 'PUT', body: JSON.stringify({...n, estado: nuevoEstado})});
+        if(debeUsarRespaldoLocal(res)) usoLocal = true;
+        else if(!res.ok) throw new Error();
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      const lista = getLocalNotas();
+      const idx = lista.findIndex(x => x._id === id);
+      if(idx !== -1) lista[idx].estado = nuevoEstado;
+      saveLocalNotas(lista);
+    }
+    await cargarNotas();
+    renderNotas();
+  }catch(e){
+    alert('No se pudo cambiar el estado de la nota.');
+  }
+}
+
+async function eliminarNota(id){
+  if(!confirm('¿Eliminar esta nota de pedido?')) return;
+  try{
+    let usoLocal = authToken.startsWith('local-');
+    if(!usoLocal){
+      try{
+        const res = await apiFetch(`/notas/${id}`, {method: 'DELETE'});
+        if(debeUsarRespaldoLocal(res)) usoLocal = true;
+        else if(!res.ok) throw new Error();
+      }catch(netErr){
+        if(debeUsarRespaldoLocal(null, netErr)) usoLocal = true;
+        else throw netErr;
+      }
+    }
+    if(usoLocal){
+      saveLocalNotas(getLocalNotas().filter(x => x._id !== id));
+    }
+    if(notaVinculadaVentaId === id) desvincularNotaVenta();
+    if(notaVinculadaPremId === id) desvincularNotaPrem();
+    await cargarNotas();
+    renderNotas();
+  }catch(e){
+    alert('Error al eliminar la nota.');
+  }
+}
+
+function desvincularNotaVenta(){
+  notaVinculadaVentaId = null;
+  document.getElementById('notaPendienteBanner').classList.remove('show');
+  document.getElementById('notaPendienteTexto').textContent = '';
+}
+
+function desvincularNotaPrem(){
+  notaVinculadaPremId = null;
+  document.getElementById('notaPremPendienteBanner').classList.remove('show');
+  document.getElementById('notaPremPendienteTexto').textContent = '';
+}
+
+async function pasarNotaARegistrar(id, destino = 'auto'){
+  const n = notasLista.find(x => x._id === id);
+  if(!n) return;
+  const esPremium = destino === 'premium' || (destino === 'auto' && n.tipoGenero === 'premium');
+
+  if(esPremium){
+    await showPage('premium');
+    limpiarPrem();
+    document.getElementById('x_cliente').value = n.cliente || '';
+    document.getElementById('x_locion').value = n.locion || '';
+    document.getElementById('x_cantidad').value = n.cantidad || 1;
+    notaVinculadaPremId = n._id;
+    document.getElementById('notaPremPendienteTexto').textContent =
+      `📝 Pasando desde nota: ${n.cliente} — ${n.locion} (x${n.cantidad || 1}). Al guardar se marcará como Registrada.`;
+    document.getElementById('notaPremPendienteBanner').classList.add('show');
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    return;
+  }
+
+  await showPage('ventas');
+  document.getElementById('f_cliente').value = n.cliente || '';
+  document.getElementById('f_cantidad').value = n.cantidad || 1;
+  const esDam = n.tipoGenero === 'dama' || (!LOCIONES_CABALLERO.includes(n.locion) && LOCIONES_DAMA.includes(n.locion));
+  const btns = document.querySelectorAll('#page-ventas .genero-toggle .genero-btn');
+  setGenero(esDam ? 'dama' : 'caballero', btns[esDam ? 1 : 0]);
+  const locSel = document.getElementById('f_locion');
+  if(![...locSel.options].some(o => o.value === n.locion) && n.locion){
+    const opt = document.createElement('option');
+    opt.value = n.locion;
+    opt.textContent = n.locion;
+    locSel.prepend(opt);
+  }
+  locSel.value = n.locion || '';
+  notaVinculadaVentaId = n._id;
+  document.getElementById('notaPendienteTexto').textContent =
+    `📝 Pasando desde nota: ${n.cliente} — ${n.locion} (x${n.cantidad || 1}). Al registrar la venta se marcará como Registrada.`;
+  document.getElementById('notaPendienteBanner').classList.add('show');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function filtrarNotas(est, btn){
+  filtroNotasEstado = est;
+  document.querySelectorAll('#page-notas .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderNotas();
+}
+
+function buscarNotas(q){
+  busquedaNotas = q.toLowerCase();
+  renderNotas();
+}
+
+function renderNotas(){
+  const pendientes = notasLista.filter(n => (n.estado || 'Pendiente') === 'Pendiente');
+  const registradas = notasLista.filter(n => n.estado === 'Registrada');
+  const unidadesPend = pendientes.reduce((a, n) => a + (Number(n.cantidad) || 1), 0);
+
+  document.getElementById('notasCards').innerHTML = `
+    <div class="card blue"><div class="label">⏳ Pendientes</div><div class="value">${pendientes.length}</div></div>
+    <div class="card"><div class="label">🧴 Unidades por pedir</div><div class="value">${unidadesPend}</div></div>
+    <div class="card green"><div class="label">✅ Ya registradas</div><div class="value">${registradas.length}</div></div>
+    <div class="card"><div class="label">📝 Total notas</div><div class="value">${notasLista.length}</div></div>`;
+
+  let lista = [...notasLista].reverse();
+  if(filtroNotasEstado !== 'todos'){
+    lista = lista.filter(n => (n.estado || 'Pendiente') === filtroNotasEstado);
+  }
+  if(busquedaNotas){
+    lista = lista.filter(n =>
+      (n.cliente || '').toLowerCase().includes(busquedaNotas) ||
+      (n.locion || '').toLowerCase().includes(busquedaNotas) ||
+      (n.detalle || '').toLowerCase().includes(busquedaNotas)
+    );
+  }
+
+  const tipoLabel = t => t === 'dama' ? '👱‍♀️ Dama' : (t === 'premium' ? '💎 1.1 / Otra' : '🧔 Caballero');
+
+  document.getElementById('notasTabla').innerHTML = lista.map(n => {
+    const esReg = n.estado === 'Registrada';
+    const fechaTxt = (n.fecha || n.createdAt || '').slice(0, 10) || '-';
+    return `<tr>
+      <td>${esc(fechaTxt)}</td>
+      <td><strong>${esc(n.cliente)}</strong></td>
+      <td>${tipoLabel(n.tipoGenero)}</td>
+      <td><strong>${esc(n.locion)}</strong></td>
+      <td>${n.cantidad || 1}</td>
+      <td>${esc(n.detalle || '-')}</td>
+      <td><span class="badge ${esReg ? 'registrada' : 'pendiente'}">${esReg ? '✅ Registrada' : '⏳ Pendiente'}</span></td>
+      <td>
+        ${!esReg ? `<button class="btn btn-success btn-sm" onclick="pasarNotaARegistrar('${n._id}')">➡️ Pasar a registrar</button> ` : ''}
+        <button class="btn btn-sm" style="background:#f1f5f9;color:#334155;" onclick="toggleEstadoNota('${n._id}')" title="Cambiar estado">${esReg ? '↩️ Pendiente' : '✅ Marcar'}</button>
+        <button class="btn btn-primary btn-sm" onclick="editarNota('${n._id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarNota('${n._id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8" style="text-align:center;padding:30px;color:#a0aec0;">Sin pedidos anotados aún</td></tr>';
 }
 
 verificarSesion();

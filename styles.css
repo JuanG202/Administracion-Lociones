@@ -148,3 +148,13 @@ tr:hover td{background:#f7f9fc;}
 .monto-negativo{color:#dc2626;font-weight:700;}
 .saldo-celda{font-weight:700;color:#1a202c;}
 .saldo-celda.negativo{color:#dc2626;}
+
+/* ===== NOTAS / PEDIDOS ===== */
+.badge.pendiente{background:#fef3c7;color:#b45309;}
+.badge.registrada{background:#dcfce7;color:#15803d;}
+.nota-banner{
+  display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:#eff6ff;border:1.5px solid #93c5fd;color:#1e40af;
+  padding:10px 14px;border-radius:10px;margin-bottom:14px;font-size:13px;font-weight:600;
+}
+.nota-banner.show{display:flex;}
