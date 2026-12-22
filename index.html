@@ -160,16 +160,24 @@
 
 <div id="page-cartera" class="page">
   <div class="cards" id="carteraCards"></div>
-  <div class="cartera-filter">
+  <div class="cartera-filter cartera-estado-filter">
     <button class="filter-btn active" onclick="filtrarCartera('todos',this)">Todos</button>
     <button class="filter-btn" onclick="filtrarCartera('Debe',this)">🔴 Solo Deudas</button>
     <button class="filter-btn" onclick="filtrarCartera('Pago',this)">✅ Solo Pagos</button>
   </div>
+  <div class="cartera-filter cartera-origen-filter">
+    <button class="filter-btn active" onclick="filtrarCarteraOrigen('todos',this)">📦 Todo (Esencias + 1.1)</button>
+    <button class="filter-btn" onclick="filtrarCarteraOrigen('venta',this)">🧴 Solo Esencias</button>
+    <button class="filter-btn" onclick="filtrarCarteraOrigen('premium',this)">💎 Solo Lociones 1.1</button>
+  </div>
   <div class="table-box">
-    <div class="table-header"><h2>💰 Cartera de Clientes</h2></div>
+    <div class="table-header">
+      <h2>💰 Cartera de Clientes</h2>
+      <input class="search-box" placeholder="🔍 Buscar cliente o loción..." oninput="buscarCartera(this.value)">
+    </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Cliente</th><th>Lote</th><th>Loción</th><th>Total</th><th>Estado</th><th>Cuánto Debe</th><th>Método</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Cliente</th><th>Tipo</th><th>Lote</th><th>Loción</th><th>Total</th><th>Estado</th><th>Cuánto Debe</th><th>Método</th><th>Acciones</th></tr></thead>
         <tbody id="carteraTabla"></tbody>
       </table>
     </div>
@@ -541,7 +549,10 @@ let notasLista = [];
 let usuariosLista = [];
 let editIdx = null;
 let pagoIdx = null;
+let pagoOrigen = 'venta';
 let filtroCartera = 'todos';
+let filtroCarteraOrigen = 'todos';
+let busquedaCartera = '';
 let generoActual = 'caballero';
 let notaVinculadaVentaId = null;
 let notaVinculadaPremId = null;
@@ -1000,24 +1011,79 @@ function renderHistorial(){
 
 function filtrarCartera(f,btn){
   filtroCartera=f;
-  document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
-  btn.classList.add("active");
+  document.querySelectorAll('#page-cartera .cartera-estado-filter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
   renderCartera();
 }
+function filtrarCarteraOrigen(o,btn){
+  filtroCarteraOrigen=o;
+  document.querySelectorAll('#page-cartera .cartera-origen-filter .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCartera();
+}
+function buscarCartera(q){
+  busquedaCartera=(q||'').toLowerCase();
+  renderCartera();
+}
+async function editarDesdeCartera(id, origen){
+  if(origen==='premium'){
+    await showPage('premium');
+    editarPrem(id);
+    return;
+  }
+  abrirModal(id);
+}
 function renderCartera(){
-  const porCobrar = ventas.filter(v=>v.estado==='Debe').reduce((a,v)=>a+v.cuanto,0);
-  const ef = ventas.filter(v=>v.estado==='Pago'&&v.metodo==='Efectivo').reduce((a,v)=>a+v.total,0);
-  const nq = ventas.filter(v=>v.estado==='Pago'&&v.metodo==='Nequi').reduce((a,v)=>a+v.total,0);
-  const bn = ventas.filter(v=>v.estado==='Pago'&&v.metodo==='Banco').reduce((a,v)=>a+v.total,0);
+  const esencias = ventas.map(v=>({...v, _origen:'venta', _loteTxt: v.lote || '-'}));
+  const lociones11 = prem.filter(v=>!esConsumoMioPrem(v)).map(v=>({...v, _origen:'premium', _loteTxt: '-'}));
+  const todo = [...esencias, ...lociones11];
+
+  const debeEsencias = esencias.filter(v=>v.estado==='Debe').reduce((a,v)=>a+(Number(v.cuanto)||0),0);
+  const debePrem = lociones11.filter(v=>v.estado==='Debe').reduce((a,v)=>a+(Number(v.cuanto)||0),0);
+  const porCobrar = debeEsencias + debePrem;
+
+  const ef = todo.filter(v=>v.estado==='Pago'&&v.metodo==='Efectivo').reduce((a,v)=>a+(Number(v.total)||0),0);
+  const nq = todo.filter(v=>v.estado==='Pago'&&v.metodo==='Nequi').reduce((a,v)=>a+(Number(v.total)||0),0);
+  const bn = todo.filter(v=>v.estado==='Pago'&&v.metodo==='Banco').reduce((a,v)=>a+(Number(v.total)||0),0);
+
   document.getElementById('carteraCards').innerHTML = `
-    <div class="card red"><div class="label">Por Cobrar</div><div class="value">${fmt(porCobrar)}</div></div>
+    <div class="card red"><div class="label">Por Cobrar Total</div><div class="value">${fmt(porCobrar)}</div></div>
+    <div class="card red"><div class="label">🧴 Debe Esencias</div><div class="value">${fmt(debeEsencias)}</div></div>
+    <div class="card red"><div class="label">💎 Debe Lociones 1.1</div><div class="value">${fmt(debePrem)}</div></div>
     <div class="card green"><div class="label">Efectivo</div><div class="value">${fmt(ef)}</div></div>
     <div class="card blue"><div class="label">Nequi</div><div class="value">${fmt(nq)}</div></div>
     <div class="card"><div class="label">Banco</div><div class="value">${fmt(bn)}</div></div>`;
-  let data = ventas;
+
+  let data = todo;
   if(filtroCartera!=='todos') data = data.filter(v=>v.estado===filtroCartera);
-  document.getElementById('carteraTabla').innerHTML = data.map(v=>`<tr><td><strong>${v.cliente}</strong></td><td>${v.lote}</td><td>${v.locion}</td><td>${fmt(v.total)}</td><td><span class="badge ${v.estado.toLowerCase()}">${v.estado==='Pago'?'✅ Pago':'🔴 Debe'}</span></td><td>${v.estado==='Debe'?`<strong style="color:#dc2626">${fmt(v.cuanto)}</strong>`:'-'}</td><td>${v.metodo}</td><td>${v.estado==='Debe'?`<button class="btn btn-success btn-sm" onclick="abrirPagoModal('${v._id}')">💵 Pagó</button> `:""}<button class="btn btn-primary btn-sm" onclick="abrirModal('${v._id}')">✏️</button></td></tr>`).join('')
-    || `<tr><td colspan="8" style="text-align:center;padding:30px;color:#a0aec0;">Sin registros</td></tr>`;
+  if(filtroCarteraOrigen!=='todos') data = data.filter(v=>v._origen===filtroCarteraOrigen);
+  if(busquedaCartera){
+    data = data.filter(v=>
+      (v.cliente||'').toLowerCase().includes(busquedaCartera) ||
+      (v.locion||'').toLowerCase().includes(busquedaCartera) ||
+      (v._loteTxt||'').toLowerCase().includes(busquedaCartera) ||
+      (v.metodo||'').toLowerCase().includes(busquedaCartera)
+    );
+  }
+
+  document.getElementById('carteraTabla').innerHTML = data.map(v=>{
+    const esPrem = v._origen==='premium';
+    const tipoBadge = esPrem
+      ? '<span class="badge admin">💎 1.1</span>'
+      : '<span class="badge usuario">🧴 Esencia</span>';
+    return `<tr>
+      <td><strong>${esc(v.cliente)}</strong></td>
+      <td>${tipoBadge}</td>
+      <td>${esc(v._loteTxt)}</td>
+      <td>${esc(v.locion)}</td>
+      <td>${fmt(v.total)}</td>
+      <td><span class="badge ${String(v.estado||'').toLowerCase()}">${v.estado==='Pago'?'✅ Pago':'🔴 Debe'}</span></td>
+      <td>${v.estado==='Debe'?`<strong style="color:#dc2626">${fmt(v.cuanto)}</strong>`:'-'}</td>
+      <td>${esc(v.metodo)}</td>
+      <td>${v.estado==='Debe'?`<button class="btn btn-success btn-sm" onclick="abrirPagoModal('${v._id}','${v._origen}')">💵 Pagó</button> `:""}<button class="btn btn-primary btn-sm" onclick="editarDesdeCartera('${v._id}','${v._origen}')">✏️</button></td>
+    </tr>`;
+  }).join('')
+    || `<tr><td colspan="9" style="text-align:center;padding:30px;color:#a0aec0;">Sin registros</td></tr>`;
 }
 
 function renderLotes(){
@@ -1219,23 +1285,29 @@ async function eliminarVenta(){
   }
 }
 
-function abrirPagoModal(id){
+function abrirPagoModal(id, origen='venta'){
   pagoIdx = id;
-  const venta = ventas.find(v=>v._id===id);
+  pagoOrigen = origen;
+  const lista = origen==='premium' ? prem : ventas;
+  const venta = lista.find(v=>v._id===id);
   if(!venta) return;
-  document.getElementById("pagoInfo").textContent = `${venta.cliente} — ${venta.locion} — ${fmt(venta.cuanto)} pendientes`;
+  const tipoTxt = origen==='premium' ? ' (Loción 1.1)' : '';
+  document.getElementById("pagoInfo").textContent = `${venta.cliente} — ${venta.locion}${tipoTxt} — ${fmt(venta.cuanto)} pendientes`;
   document.getElementById("pagoModal").classList.add("open");
 }
 function cerrarPagoModal(){
   document.getElementById("pagoModal").classList.remove("open");
   pagoIdx = null;
+  pagoOrigen = 'venta';
 }
 async function confirmarPago(){
   if(!pagoIdx) return;
-  const venta = ventas.find(v=>v._id===pagoIdx);
+  const lista = pagoOrigen==='premium' ? prem : ventas;
+  const venta = lista.find(v=>v._id===pagoIdx);
   if(!venta) return;
+  const endpoint = pagoOrigen==='premium' ? `/premium/${pagoIdx}` : `/ventas/${pagoIdx}`;
   try{
-    const res = await apiFetch(`/ventas/${pagoIdx}`,{method:"PUT",body:JSON.stringify({...venta,estado:"Pago",cuanto:venta.total,metodo:document.getElementById("p_metodo").value})});
+    const res = await apiFetch(endpoint,{method:"PUT",body:JSON.stringify({...venta,estado:"Pago",cuanto:venta.total,metodo:document.getElementById("p_metodo").value})});
     if(!res.ok) throw new Error("Error al registrar el pago.");
     await cargarVentas();
     cerrarPagoModal();
