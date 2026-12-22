@@ -886,16 +886,39 @@ function setPV(id,val){
   document.getElementById(id).value = val?Number(val).toLocaleString('es-CO'):'';
 }
 
-async function showPage(p){
-  if(p === 'usuarios' && (!currentUser || currentUser.rol !== 'admin')){
+async function showPage(p) {
+
+  if (
+    p === 'usuarios' &&
+    (!currentUser || currentUser.rol !== 'admin')
+  ) {
     p = 'dashboard';
   }
-  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-  document.getElementById('page-'+p).classList.add('active');
-  const activeTab = document.querySelector(`.tab[data-page="${p}"]`);
-  if(activeTab) activeTab.classList.add('active');
-  await cargarDatos();
+
+  const pagina = document.getElementById('page-' + p);
+
+  if (!pagina) {
+    console.warn('Página no encontrada:', p);
+    return;
+  }
+
+  document.querySelectorAll('.page').forEach(x => {
+    x.classList.remove('active');
+  });
+
+  document.querySelectorAll('.tab').forEach(x => {
+    x.classList.remove('active');
+  });
+
+  pagina.classList.add('active');
+
+  const activeTab = document.querySelector(
+    `.tab[data-page="${p}"]`
+  );
+
+  if (activeTab) {
+    activeTab.classList.add('active');
+  }
 }
 
 function llenarLocionSelect(sel, lista, val=''){
